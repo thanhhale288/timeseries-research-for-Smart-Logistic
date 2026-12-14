@@ -1,0 +1,42 @@
+<section class="view" id="v-dau-ra" data-title="Đầu ra" data-story="Bảng FactForecast với năm mức quantile, cách dashboard dùng nó và cách tính tồn an toàn.">
+  <div class="vhead">
+    <div class="eyebrow">Trang 9 · Output</div>
+    <h2>Đầu ra là một dải dự báo P10–P90 cho mỗi mã, mỗi tuần</h2>
+    <p>Dự báo chỉ có một con số thì không biết nên trữ thêm bao nhiêu. Vì vậy mỗi dòng dự báo có 5 mức: P10, P25, P50, P75, P90. P50 dùng để lập kế hoạch, P90 dùng để tính tồn an toàn.</p>
+  </div>
+
+  <div class="chart-box lg"><canvas id="chBand" aria-label="Dự báo tổng công ty có khoảng tin cậy 80% so với thực tế"></canvas></div>
+  <p class="cap">Số thật: AutoTheta, ngày chốt 31/08/2026, khoảng 80%. Thực tế nằm trong khoảng ở 9/13 tuần (69%), thấp hơn mức 80% danh nghĩa, và phần lớn nằm phía trên P50. Khoảng tin cậy cần được hiệu chỉnh (Giai đoạn 6).</p>
+
+  <h3 style="margin:34px 0 12px;font-size:22px">Bảng đầu ra FactForecast</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Cột</th><th>Kiểu</th><th>Ý nghĩa</th></tr></thead>
+    <tbody>
+      <tr><td><code>run_date</code></td><td>date</td><td>Ngày chốt dự báo (thứ 2)</td></tr>
+      <tr><td><code>item_id</code></td><td>int</td><td>Khoá sang DimItem</td></tr>
+      <tr><td><code>customer_id</code></td><td>int</td><td>Khoá sang DimCustomer; −1 nếu dự báo ở cấp mã</td></tr>
+      <tr><td><code>week_start</code></td><td>date</td><td>Tuần được dự báo</td></tr>
+      <tr><td><code>horizon_week</code></td><td>int</td><td>1…13, tuần thứ mấy kể từ ngày chốt</td></tr>
+      <tr><td><code>p10, p25, p50, p75, p90</code></td><td>float</td><td>Số lượng ở từng mức quantile</td></tr>
+      <tr><td><code>segment</code></td><td>text</td><td>Đều / Biến động / Gián đoạn / Cục / Ngắn</td></tr>
+      <tr><td><code>model_name, model_version</code></td><td>text</td><td>Mô hình nào tạo ra dòng này, để truy vết</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3 style="margin:34px 0 12px;font-size:22px">Dashboard dùng đầu ra như thế nào</h3>
+  <div class="pipeline"><span>FactForecast</span><i>→</i><span>Nhu cầu 30/60/90N</span><i>→</i><span>Thiếu hụt & định mức</span><i>→</i><span>Cảnh báo Gấp / Cảnh báo / An toàn</span></div>
+  <div class="grid g2" style="margin-top:14px">
+    <div class="formula"><span class="lbl">Nhu cầu đề xuất</span>DemandQty_N = Σ max(KHGH đã chốt, P50 dự báo) trong N ngày<br><span class="muted">Tuần gần: KHGH thường đầy đủ hơn. Tuần xa: KHGH trống nên dự báo lấp vào.</span></div>
+    <div class="formula"><span class="lbl">Tồn an toàn</span>Tồn an toàn = P(mức phục vụ) − P50 trong lead time<br><span class="muted">Mức phục vụ 90% thì dùng P90. Ví dụ: nhóm A 95%, nhóm B/C 90%, do nghiệp vụ chọn.</span></div>
+  </div>
+  <p>Thêm một trang mới trên dashboard: <b>Dự báo vs KHGH vs Thực xuất</b> theo mã, để người dùng thấy khi nào nên tin dự báo và khi nào nên tin kế hoạch.</p>
+
+  <h3 style="margin:34px 0 12px;font-size:22px">Các sản phẩm bàn giao khác</h3>
+  <div class="grid g3">
+    <div class="panel"><div class="eyebrow">Tài liệu</div><h3>Model card</h3><p class="sub" style="margin:0"><code>docs/model_card.md</code>: mô hình nào cho nhóm nào, lỗi kỳ vọng theo tầm, giới hạn.</p></div>
+    <div class="panel"><div class="eyebrow">Bảng</div><h3>Leaderboard</h3><p class="sub" style="margin:0"><code>reports/tables/leaderboard_*.csv</code>: mô hình × nhóm × tầm × WAPE/Bias.</p></div>
+    <div class="panel"><div class="eyebrow">Mô phỏng</div><h3>Thiếu hàng ↔ tồn kho</h3><p class="sub" style="margin:0">Chạy lại 2025–2026 với định mức mới, so số lần thiếu hàng và tồn trung bình với cách hiện tại.</p></div>
+  </div>
+
+  <div class="callout c-good"><b class="t">Nên làm</b>Chốt cấu trúc FactForecast với người phụ trách Power BI sớm (Giai đoạn 3), để phía dashboard làm song song với phía mô hình.</div>
+</section>

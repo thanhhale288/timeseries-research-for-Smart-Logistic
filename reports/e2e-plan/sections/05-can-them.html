@@ -1,0 +1,27 @@
+<section class="view" id="v-can-them" data-title="Cần thêm dữ liệu" data-story="Bảy nhóm dữ liệu cần xin thêm, xếp theo mức ưu tiên, và vì sao thiếu lịch sử KHGH làm backtest đẹp giả.">
+  <div class="vhead">
+    <div class="eyebrow">Trang 5 · Dữ liệu cần bổ sung</div>
+    <h2>Hai thứ cần nhất: lượng thực xuất và lịch sử các lần sửa KHGH</h2>
+    <p>Dữ liệu hiện có đủ để làm thử, nhưng chưa đủ để đo đúng. Tài liệu dashboard cho thấy BravoDW còn nhiều bảng chưa được export. Bảng dưới xếp theo mức ưu tiên.</p>
+  </div>
+
+  <div class="ctrl"><div class="chips" id="fNeed"></div></div>
+  <div class="tbl"><table class="xt" id="tNeed"><thead><tr><th>Ưu tiên</th><th>Dữ liệu</th><th>Nguồn</th><th>Dùng để làm gì</th></tr></thead><tbody></tbody></table></div>
+  <p class="cap">Bấm vào dòng để xem các trường cần có.</p>
+
+  <h3 style="margin:34px 0 12px;font-size:22px">Vì sao thiếu lịch sử KHGH thì backtest sẽ đẹp giả</h3>
+  <div class="vs">
+    <div style="background:var(--bad-bg)"><b>Cách sai: dùng KHGH bản mới nhất</b><br>Giả sử dự báo tại ngày 01/06/2026. Nếu lấy KHGH tháng 7 từ file hiện tại, đó là bản <i>đã được khách sửa nhiều lần</i>, gần với thực tế. Tại 01/06 thật ra ta chưa có bản đó. Mô hình được "nhìn trộm tương lai" nên backtest đẹp, nhưng khi chạy thật thì kém.</div>
+    <div style="background:var(--good-bg)"><b>Cách đúng: dùng KHGH tại đúng ngày chốt</b><br>Mỗi lần backtest chỉ dùng phiên bản KHGH đã tồn tại tại ngày chốt đó. Cần bảng lịch sử phiên bản (ngày tạo, ngày sửa), hoặc bắt đầu <b>tự lưu bản chụp KHGH mỗi thứ 2</b> từ tuần này.</div>
+  </div>
+  <div class="analogy"><span class="t">Ví von</span>Giống chấm bài thi bằng đề đã có đáp án. Học sinh được điểm cao nhưng không phải vì giỏi. Muốn biết học sinh giỏi thật, phải đưa đề đúng như lúc thi.</div>
+
+  <h3 style="margin:34px 0 12px;font-size:22px">Những thứ nhóm tự làm được ngay</h3>
+  <ol class="todo">
+    <li><span>Lập bảng lịch Việt Nam: Tết (10/02/2024, 29/01/2025, 17/02/2026, 06/02/2027), các ngày lễ, ngày làm bù.</span></li>
+    <li><span>Viết script lưu bản chụp KHGH mỗi thứ 2 (một file parquet một tuần). Sau 3 tháng sẽ có dữ liệu để đo KHGH sai bao nhiêu.</span></li>
+    <li><span>Lập bảng tóm tắt từng mã: nhóm hàng, khách chính, tuần giao đầu tiên và cuối cùng, nhóm ADI/CV².</span></li>
+  </ol>
+
+  <div class="callout c-good"><b class="t">Nên làm</b>Gửi yêu cầu số 1–3 cho bộ phận IT Bravo ngay tuần đầu, kèm yêu cầu <b>xuất có dòng tiêu đề</b> và xác nhận ý nghĩa các cột 7, 8, 9, 14, 17. Trong lúc chờ, cứ làm tiếp với KHGH và ghi rõ giới hạn.</div>
+</section>

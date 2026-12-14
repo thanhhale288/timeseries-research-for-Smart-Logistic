@@ -1,0 +1,34 @@
+<section class="view" id="v-chon-model" data-title="Cách chọn mô hình" data-story="Bài học từ BT-01, sáu nhóm mô hình thi đấu, và cây quyết định chọn mô hình theo nhóm chuỗi.">
+  <div class="vhead">
+    <div class="eyebrow">Trang 6 · Chọn mô hình</div>
+    <h2>Chọn mô hình theo nhóm chuỗi, không chọn một mô hình cho tất cả</h2>
+    <p>Không có mô hình nào thắng ở mọi chuỗi. Cách làm: cho nhiều mô hình cùng dự báo lại quá khứ (backtest), chấm điểm cùng một thang, rồi chọn mô hình thắng cho từng nhóm chuỗi.</p>
+  </div>
+
+  <h3 style="margin:10px 0 12px;font-size:22px">Bài học mang sang từ nghiên cứu trước</h3>
+  <div class="grid g3">
+    <div class="panel" style="border-top:5px solid var(--ado)"><div class="eyebrow">BT-01 · 28 chuỗi công khai</div><h3>4 mô hình ngang nhau</h3><p class="sub" style="margin:0">timesfm-3 (WAPE 10,41%), chronos-2 (10,45%), AutoARIMA (10,67%), AutoETS (10,70%) cách nhau chưa tới 0,3 điểm. PatchTST (42,9%) và DLinear (59,2%) kém hẳn.</p></div>
+    <div class="panel" style="border-top:5px solid var(--cap)"><div class="eyebrow">BT-01 · GBDT</div><h3>LightGBM chỉ dùng target thì thua</h3><p class="sub" style="margin:0">CatBoost, LightGBM, XGBoost với feature lag/rolling/lịch thắng 0/36 case. Nhưng BT-01 <b>chưa thử biến ngoại sinh</b> như KHGH, khách hàng, nhóm hàng. Đó là điểm mới của dự án này.</p></div>
+    <div class="panel" style="border-top:5px solid var(--inf)"><div class="eyebrow">Research Dự báo AUTO</div><h3>Quy trình tự chọn</h3><p class="sub" style="margin:0">Nhiều mô hình Auto → backtest cuộn → chọn mô hình thắng → dự báo kèm khoảng tin cậy. Chuỗi gián đoạn dùng Croston/TSB/ADIDA/IMAPA, xếp hạng bằng RMSE. Code mẫu: <code>auto_forecast_demo.py</code>.</p></div>
+  </div>
+
+  <h3 style="margin:34px 0 12px;font-size:22px">Cây quyết định cho từng mã</h3>
+  <div class="flow">
+    <div class="fbox">Một mã hàng, chuỗi theo tuần</div><div class="farrow">↓</div>
+    <div class="fbox q">Có ít nhất 13 tuần lịch sử và 3 tuần có giao hàng?</div>
+    <div class="fsplit"><div><b>Không</b> → dự báo ở cấp nhóm hàng rồi chia theo tỷ trọng, hoặc mô hình nền zero-shot</div><div><b>Có</b> → tính ADI và CV²</div></div>
+    <div class="farrow">↓</div>
+    <div class="fbox q">ADI &lt; 1,32 (giao gần như mọi tuần)?</div>
+    <div class="fsplit"><div><b>Có (đều / biến động)</b> → AutoETS, AutoTheta, timesfm-3, chronos-2, LightGBM có KHGH</div><div><b>Không (gián đoạn / cục)</b> → ADIDA, IMAPA, TSB, Croston; thử chronos-2</div></div>
+    <div class="farrow">↓</div>
+    <div class="fbox">Backtest các ứng viên → chọn mô hình thắng <b>theo nhóm</b> → ghép top 2–3 nếu ghép tốt hơn</div>
+  </div>
+
+  <h3 style="margin:34px 0 12px;font-size:22px">Sáu nhóm mô hình (track) sẽ thi đấu</h3>
+  <div class="ctrl"><div class="chips" id="fTrack"></div></div>
+  <div class="tbl"><table class="xt" id="tTrack"><thead><tr><th>Track</th><th>Mô hình</th><th>Thư viện</th><th>Đánh giá</th></tr></thead><tbody></tbody></table></div>
+  <p class="cap">Bấm vào dòng để xem lý do và cách thử. Phiên bản thư viện cần tra lại trên PyPI lúc cài; statsforecast 2.1.1 đã chạy thử trong report này.</p>
+
+  <div class="callout c-bad"><b class="t">Không làm ở giai đoạn này</b><span>• Deep learning tự huấn luyện (LSTM, PatchTST, TFT): BT-01 cho thấy kém và tốn GPU.<br>• Chọn mô hình riêng cho từng mã có lịch sử ngắn: dễ chọn trúng nhờ may mắn. Ở trang "Chạy thử", chọn theo từng mã chỉ giảm WAPE từ 48,5% xuống 44,7% <i>trên chính dữ liệu dùng để chọn</i>, nên con số thật sẽ còn thấp hơn.</span></div>
+  <div class="callout c-good"><b class="t">Nên làm</b>Bắt đầu bằng Track A + B (chạy CPU, vài chục giây cho 300 mã). Chỉ thêm Track C (cần GPU) và D (cần làm feature) khi đã có mốc so sánh chắc chắn.</div>
+</section>

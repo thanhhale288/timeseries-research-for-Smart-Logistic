@@ -1,0 +1,36 @@
+<section class="view" id="v-front" data-title="Trang nhất">
+  <div class="cover">
+    <div>
+      <div class="eyebrow">Trang nhất · Tổng quan kế hoạch</div>
+      <h1 style="margin-top:10px">Kế hoạch giao hàng chỉ nhìn được 4 tuần, <em>dự báo phải lấp 9 tuần còn lại</em></h1>
+      <p class="dek">Report này là bản đọc dễ của <code>plan/plan.md</code>. Nó trả lời 6 câu hỏi: dữ liệu đang có gì, chọn mô hình thế nào, cần thêm dữ liệu gì, bắt đầu build từ đâu, đo bằng chỉ số nào, và đầu ra trông ra sao. Mọi con số tính trực tiếp từ 3 file CSV export BravoDW ngày 08/12/2026.</p>
+      <div class="formula-hero">
+        <div class="eyebrow" style="margin-bottom:4px">Quy trình trong một dòng</div>
+        <div class="eq">KHGH + lịch sử → <span style="background:var(--inf)">Phân nhóm chuỗi</span> → <span style="background:var(--cap)">Nhiều mô hình thi đấu</span> → <span style="background:var(--ado)">Backtest chọn mô hình</span> → <span style="background:var(--ink)">P10–P90 cho dashboard</span></div>
+        <div class="muted" style="font-size:13.5px;margin-top:6px">Mỗi thứ 2 chạy lại toàn bộ; dự báo theo tuần, theo mã, 13 tuần tới (≈ 30/60/90 ngày).</div>
+      </div>
+      <p class="by">Nguồn: plan/plan.md · docs/data_dictionary.md · BT-01 · research Dự báo AUTO · Mô tả Dashboard FOMECO · cập nhật 14/12/2026</p>
+    </div>
+    <div class="gauge-card">
+      <div class="eyebrow">KHGH đã có cho các tuần tới (% so với tuần trung bình 2026)</div>
+      <div class="chart-box" style="height:260px"><canvas id="chFront" aria-label="Phần trăm sản lượng KHGH đã biết cho từng tuần tương lai"></canvas></div>
+      <p class="cap" style="margin-top:8px">Số thật. Tuần 07/12 đã có 98%, nhưng từ tuần 04/01/2027 chỉ còn dưới 20%. Đây là khoảng trống mà mô hình dự báo phải lấp.</p>
+    </div>
+  </div>
+
+  <div class="kpis">
+    <div><b>220.385</b><span>dòng kế hoạch giao hàng, 01/2024 → 04/2027</span></div>
+    <div><b>2.340</b><span>mã hàng; 304 mã chính chiếm 79,6% sản lượng</span></div>
+    <div><b>~4 tuần</b><span>tầm nhìn của KHGH trước khi gần như trống</span></div>
+    <div><b>48,5%</b><span>WAPE tốt nhất khi dự báo từng mã theo tuần (mô hình mốc)</span></div>
+    <div><b>16,4%</b><span>WAPE khi dự báo tổng công ty theo tuần</span></div>
+  </div>
+
+  <div class="callout c-good" style="margin-bottom:16px"><b class="t">Kết luận ngắn</b>Dữ liệu hiện có đủ để bắt đầu: 3 năm lịch sử theo tuần, khoảng 300 mã có chuỗi đủ dài. Chạy thử cho thấy dự báo từng mã theo tuần rất khó (sai ~49%), còn dự báo tổng thì ổn (~16%). Vì vậy kế hoạch đi theo hướng: chọn mô hình theo nhóm chuỗi, đưa KHGH vào làm biến đầu vào, và đối chiếu giữa các cấp mã → nhóm → tổng. Việc cần làm ngay là xin thêm <b>lượng thực xuất</b> và <b>lịch sử các lần sửa KHGH</b>.</div>
+  <div class="analogy"><span class="t">Ví von cho dễ hình dung</span>KHGH giống đèn pha ô tô: soi rất rõ 4 tuần trước mặt, xa hơn thì tối. Mô hình dự báo là bản đồ dựa trên những lần đã đi đường này. Đường gần thì tin đèn pha, đường xa thì dựa vào bản đồ, và bản đồ phải được kiểm tra bằng cách chạy lại những chuyến cũ (backtest).</div>
+
+  <h3 style="margin:34px 0 14px;font-size:22px">Đọc theo từng trang</h3>
+  <div class="story" id="storyCards"></div>
+
+  <div class="callout c-warn" style="margin-top:22px"><b class="t">Giới hạn của số liệu trong report</b>Biến mục tiêu đang tạm dùng là <b>số lượng KHGH của các ngày đã qua</b> (bản chụp mới nhất), chưa phải lượng thực xuất kho. Kết quả backtest ở trang "Chạy thử" là mốc sơ bộ, sẽ phải chạy lại khi có dữ liệu thực xuất.</div>
+</section>

@@ -1,0 +1,34 @@
+<section class="view" id="v-du-lieu" data-title="Dữ liệu hiện có" data-story="Ba file CSV: một bảng kế hoạch giao hàng và hai bảng danh mục, các cột và các điểm cần lưu ý.">
+  <div class="vhead">
+    <div class="eyebrow">Trang 3 · Dữ liệu</div>
+    <h2>Có ba bảng, nhưng chỉ DeliveryPlan chứa chuỗi thời gian</h2>
+    <p>Ba file trong <code>../data/</code> được export từ kho BravoDW lúc 08/12/2026 16:00. Cả ba <b>không có dòng tiêu đề</b>: tên cột dưới đây do nhóm suy ra từ dữ liệu, cột có dấu ❓ cần FOMECO xác nhận.</p>
+  </div>
+
+  <div class="grid g3">
+    <div class="panel" style="border-top:5px solid var(--inf)"><div class="eyebrow">Bảng sự kiện</div><h3>DeliveryPlan.csv</h3><p class="sub" style="margin:0">220.385 dòng × 19 cột, 44 MB. Mỗi dòng: ngày giao × khách × mã hàng × số lượng × đơn giá × số đơn bán (SO). 02/01/2024 → 01/04/2027, trong đó 4.447 dòng sau ngày chốt là kế hoạch tương lai.</p></div>
+    <div class="panel" style="border-top:5px solid var(--cap)"><div class="eyebrow">Danh mục</div><h3>DimItem.csv</h3><p class="sub" style="margin:0">29.739 mã × 16 cột: nhóm hàng 3 cấp, đơn vị tính, loại hàng (Thành phẩm / Vật tư / Dịch vụ), tài khoản kế toán, đơn giá. Khớp 100% với mã trong DeliveryPlan.</p></div>
+    <div class="panel" style="border-top:5px solid var(--env)"><div class="eyebrow">Danh mục</div><h3>DimCustomer.csv</h3><p class="sub" style="margin:0">5.293 đối tác × 15 cột: mã, tên, địa chỉ, loại đối tác, thị trường (ND/XK/FDI). Cột 6 chứa email và số điện thoại, phải bỏ khi xử lý.</p></div>
+  </div>
+
+  <h3 style="margin:34px 0 12px;font-size:22px">Các cột của DeliveryPlan</h3>
+  <div class="ctrl"><div class="chips" id="fCols"></div></div>
+  <div class="tbl"><table class="xt" id="tCols"><thead><tr><th>#</th><th>Tên đề xuất</th><th>Vai trò</th><th>Ví dụ / ghi chú</th></tr></thead><tbody></tbody></table></div>
+  <p class="cap">Bấm vào một dòng để xem chi tiết. Chi tiết đầy đủ của cả 3 bảng ở <code>docs/data_dictionary.md</code>.</p>
+
+  <h3 style="margin:34px 0 12px;font-size:22px">Sản lượng tăng đều qua 3 năm</h3>
+  <div class="chart-box"><canvas id="chMonthly" aria-label="Tổng số lượng KHGH theo tháng 2024–2027"></canvas></div>
+  <p class="cap">Triệu sản phẩm mỗi tháng. Từ 9–10 triệu (2024) lên 11–14 triệu (2026). Tháng 2 giảm do Tết. Các tháng 2027 (màu nhạt) mới chỉ là phần KHGH đã biết, chưa phải số đầy đủ.</p>
+
+  <div class="grid g2" style="margin-top:20px">
+    <div class="panel"><div class="eyebrow">Khách hàng</div><h3>Honda VN chiếm 37,9% giá trị</h3>
+      <div class="chart-box sm"><canvas id="chCust" aria-label="Tỷ trọng giá trị theo khách hàng"></canvas></div>
+      <p class="cap">6 khách lớn nhất chiếm 61% giá trị. Một thay đổi kế hoạch của Honda làm lệch cả dự báo tổng.</p></div>
+    <div class="panel"><div class="eyebrow">Ngày trong tuần</div><h3>Thứ 2–6 đều, thứ 7 ít, Chủ nhật gần như không</h3>
+      <div class="chart-box sm"><canvas id="chDow" aria-label="Số dòng giao hàng theo thứ trong tuần"></canvas></div>
+      <p class="cap">Số dòng giao hàng theo thứ. Đây là lý do chọn dự báo theo tuần thay vì theo ngày.</p></div>
+  </div>
+
+  <div class="callout c-warn"><b class="t">Các điểm bất thường cần hỏi lại</b><span>• Cột 9 luôn bằng 0: có thể là "số lượng đã giao" nhưng chưa được điền.<br>• Cột 17 (VP / HN / OTO) trống 25%: có thể là khu vực hoặc bộ phận bán.<br>• Cột 7, 8 (06AF, 9204…) có thể là mã model xe của khách.<br>• Số lượng × đơn giá = thành tiền ở 99,99% số dòng, dữ liệu khá sạch.<br>• Khoảng 50% số dòng trùng (ngày, khách, mã) vì cùng ngày có nhiều đơn SO; phải cộng gộp trước khi dự báo.</span></div>
+  <div class="callout c-good"><b class="t">Nên làm</b>Viết một hàm đọc dữ liệu duy nhất (<code>src/data/load.py</code>), đặt tên cột theo data dictionary và bỏ cột thông tin cá nhân. Mọi notebook dùng chung hàm này để không ai đọc nhầm cột.</div>
+</section>

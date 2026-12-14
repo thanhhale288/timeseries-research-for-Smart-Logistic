@@ -1,0 +1,8 @@
+{
+  "title": "Smart Logistic · Kế hoạch dự báo end-to-end",
+  "brand": "Smart Logistic · Dự báo nhu cầu FOMECO",
+  "badge": "REPORT",
+  "meta": "Bản HTML của plan/plan.md · dữ liệu BravoDW chốt 08/12/2026 · bản 14/12/2026",
+  "footer": "Tổng hợp từ: plan/plan.md, docs/data_dictionary.md, ../data/*.csv (export BravoDW 08/12/2026), báo cáo BT-01 (bt01_benchmark_charts_results/report_final_vi.html), bản research Dự báo AUTO (SmartLogistic_DuBao_Auto_GiaiThich.html, auto_forecast_demo.py), Mô tả DASHBOARD FOMECO.docx. Số liệu trong report tính thật từ dữ liệu; biến mục tiêu tạm thời là số lượng KHGH (chưa phải lượng thực xuất).",
+  "out": "../../plan/plan.html"
+}

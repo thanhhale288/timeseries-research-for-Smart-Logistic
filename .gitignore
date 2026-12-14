@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+.ipynb_checkpoints/
+
+# Data & artifacts (không push dữ liệu/model nặng)
+data/*/*
+!data/*/.gitkeep
+models/**/*
+!models/.gitkeep
+experiments/runs/**/*
+!experiments/runs/.gitkeep
+mlruns/
+lightning_logs/
+
+# OS / IDE
+.DS_Store
+.vscode/
+.idea/

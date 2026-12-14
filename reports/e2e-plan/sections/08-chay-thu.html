@@ -1,0 +1,45 @@
+<section class="view" id="v-chay-thu" data-title="Chạy thử mốc so sánh" data-story="Kết quả backtest thật trên 291 mã chính và chuỗi tổng: theo mã sai khoảng 49%, theo tổng khoảng 16%.">
+  <div class="vhead">
+    <div class="eyebrow">Trang 8 · Kết quả sơ bộ (chạy thật)</div>
+    <h2>Dự báo từng mã theo tuần sai khoảng 49%, dự báo tổng chỉ sai khoảng 16%</h2>
+    <p>Để có điểm xuất phát, nhóm đã chạy thử 9 mô hình đơn giản của statsforecast 2.1.1 trên dữ liệu thật: 291 mã chính (304 mã có ≥ 52 ngày giao, bỏ 13 mã lịch sử quá ngắn) và chuỗi tổng công ty. Mỗi chuỗi dự báo 13 tuần, 6 lần cắt.</p>
+  </div>
+
+  <div class="kpis">
+    <div><b>48,5%</b><span>WAPE tốt nhất theo mã (ADIDA / IMAPA)</span></div>
+    <div><b>60,1%</b><span>WAPE của Naive theo mã</span></div>
+    <div><b>16,4%</b><span>WAPE tốt nhất của chuỗi tổng (AutoTheta)</span></div>
+    <div><b>−13,9%</b><span>Bias của SeasonalNaive ở chuỗi tổng: Tết lệch ngày</span></div>
+  </div>
+
+  <div class="grid g2">
+    <div class="panel"><div class="eyebrow">291 mã chính, theo tuần</div><h3>WAPE theo mô hình</h3>
+      <div class="chart-box lg"><canvas id="chBoardItems" aria-label="WAPE theo mô hình, cấp mã hàng"></canvas></div></div>
+    <div class="panel"><div class="eyebrow">Tổng công ty, theo tuần</div><h3>WAPE theo mô hình</h3>
+      <div class="chart-box lg"><canvas id="chBoardTotal" aria-label="WAPE theo mô hình, chuỗi tổng"></canvas></div></div>
+  </div>
+
+  <h3 style="margin:34px 0 12px;font-size:22px">Chi tiết theo tầm dự báo</h3>
+  <div class="ctrl"><div class="chips" id="fLevel"></div></div>
+  <div class="tbl"><table id="tBoard"><thead><tr><th>Mô hình</th><th class="r">WAPE</th><th class="r">Bias</th><th class="r">Tuần 1–4</th><th class="r">Tuần 5–9</th><th class="r">Tuần 10–13</th></tr></thead><tbody></tbody></table></div>
+
+  <div class="grid g2" style="margin-top:20px">
+    <div class="panel"><div class="eyebrow">Mô hình thắng ở từng mã</div><h3>Không mô hình nào thắng áp đảo</h3>
+      <div class="chart-box sm"><canvas id="chWins" aria-label="Số mã mà mỗi mô hình thắng"></canvas></div>
+      <p class="cap">Naive thắng ở 52 mã, AutoETS và AutoTheta mỗi mô hình 45 mã. Đúng như BT-01: độ chính xác phụ thuộc vào từng chuỗi.</p></div>
+    <div class="panel"><div class="eyebrow">Ví dụ lần cắt 31/08/2026</div><h3>Tổng công ty: thực tế vs dự báo</h3>
+      <div class="chart-box sm"><canvas id="chExTotal" aria-label="Chuỗi tổng: thực tế và dự báo tại lần cắt cuối"></canvas></div>
+      <p class="cap">Triệu sản phẩm/tuần. AutoTheta cho đường phẳng, đúng mức trung bình; SeasonalNaive lặp lại năm trước nên dao động mạnh hơn.</p></div>
+  </div>
+
+  <h3 style="margin:34px 0 12px;font-size:22px">Đọc kết quả thế nào</h3>
+  <div class="steps">
+    <div class="step"><div class="no">1</div><div class="body"><h3>Cấp mã rất nhiễu</h3><p>Trung bình đơn giản (MA13) chỉ kém mô hình tốt nhất 0,7 điểm. Lịch sử của riêng một mã có ít thông tin. Muốn giảm mạnh phải thêm thông tin mới: KHGH đã biết cho các tuần tới, khách hàng, nhóm hàng (Track D).</p></div></div>
+    <div class="step"><div class="no">2</div><div class="body"><h3>Gộp lên thì dễ hơn nhiều</h3><p>WAPE tổng 16,4% so với 48,5% theo mã. Nên dự báo ở nhiều cấp rồi đối chiếu (Track F): cấp trên giữ tổng đúng, cấp dưới chia theo tỷ trọng.</p></div></div>
+    <div class="step"><div class="no">3</div><div class="body"><h3>Lặp lại năm trước là lựa chọn kém nhất</h3><p>SeasonalNaive đứng cuối ở cấp mã (70,3%) vì Tết dời ngày và mã thay đổi giữa các năm.</p></div></div>
+    <div class="step"><div class="no">4</div><div class="body"><h3>Mốc thật cần thắng vẫn chưa có</h3><p>Mốc "dùng KHGH làm dự báo" chưa tính được vì thiếu lịch sử phiên bản KHGH. Với tuần 1–4, mốc này có thể rất mạnh.</p></div></div>
+  </div>
+
+  <div class="callout c-warn"><b class="t">Giới hạn</b>Biến mục tiêu là số lượng KHGH (bản chụp 08/12/2026), không phải lượng thực xuất. Chưa có khoảng tin cậy ở cấp mã. Script: <code>backtest.py</code> (statsforecast 2.1.1, pandas 2.3.3, Python 3.12); sẽ đưa vào <code>src/evaluation/</code> ở Giai đoạn 3.</div>
+  <div class="callout c-good"><b class="t">Nên làm</b>Lấy <b>48,5% (cấp mã)</b> và <b>16,4% (cấp tổng)</b> làm mốc tạm. Mô hình mới phải thắng mốc này ít nhất 15% (tức dưới ~41% ở cấp mã) mới đáng đưa vào vận hành.</div>
+</section>

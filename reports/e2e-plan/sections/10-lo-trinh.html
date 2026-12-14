@@ -1,0 +1,81 @@
+<section class="view" id="v-lo-trinh" data-title="Bắt đầu build" data-story="Tám giai đoạn trong 12 tuần, cổng qua của từng giai đoạn, việc tuần đầu, rủi ro và câu hỏi cần chốt.">
+  <div class="vhead">
+    <div class="eyebrow">Trang 10 · Lộ trình</div>
+    <h2>Tám giai đoạn trong khoảng 12 tuần, chưa qua cổng thì chưa đi tiếp</h2>
+    <p>Mỗi giai đoạn có đầu ra và điều kiện qua cổng. Bấm vào từng dòng để xem danh sách việc.</p>
+  </div>
+
+  <div class="pipeline"><span>G1 Dữ liệu</span><i>→</i><span>G2 EDA</span><i>→</i><span>G3 Mốc & backtest</span><i>→</i><span>G4 Mô hình</span><i>→</i><span>G5 Chọn & ghép</span><i>→</i><span>G6 Tồn an toàn</span><i>→</i><span>G7 Tích hợp</span><i>→</i><span>G8 Vận hành</span></div>
+
+  <div class="tbl" style="margin-top:14px"><table class="xt" id="tPhase"><thead><tr><th>GĐ</th><th>Tuần</th><th>Việc chính</th><th>Cổng qua</th></tr></thead><tbody></tbody></table></div>
+
+  <div class="callout c-warn"><b class="t">Lưu ý lịch</b>Tuần 6–7 (cuối 01, đầu 02/2027) trùng Tết Đinh Mùi (06/02/2027). Nên dồn việc cần trao đổi với FOMECO vào trước Tết, và dùng chính Tết 2027 làm bài kiểm tra thật cho mô hình.</div>
+
+  <h3 style="margin:34px 0 12px;font-size:22px">Tuần đầu tiên làm gì</h3>
+  <ol class="todo">
+    <li><span>Gửi danh sách dữ liệu cần thêm (trang 5) và 6 câu hỏi ở cuối trang này cho FOMECO.</span></li>
+    <li><span>Tạo môi trường: <code>python -m venv .venv</code>, <code>pip install -r requirements.txt statsforecast</code>. Dùng Python 3.12 (statsforecast chưa có bản cài sẵn cho Python 3.14 free-threaded).</span></li>
+    <li><span>Viết <code>src/data/load.py</code> từ đoạn code dưới; viết <code>src/data/validate.py</code>.</span></li>
+    <li><span>Đưa <code>backtest.py</code> đã chạy thử vào <code>src/evaluation/</code>, ghi kết quả mốc vào <code>reports/tables/leaderboard_baseline.csv</code>.</span></li>
+    <li><span>Bắt đầu lưu bản chụp KHGH mỗi thứ 2.</span></li>
+  </ol>
+
+  <div class="codewrap"><div class="codehd"><span>Python · đọc DeliveryPlan và gộp theo tuần</span><button type="button" class="cp">Sao chép</button></div><pre class="code">import pandas as pd
+
+COLS = {0: "delivery_date", 1: "customer_id", 2: "customer_code", 3: "customer_name",
+        4: "item_id", 5: "item_code", 6: "item_name", 10: "quantity",
+        11: "unit_price", 12: "amount", 13: "so_number", 17: "area"}
+
+# File không có dòng tiêu đề: đọc header=None rồi tự đặt tên cột
+dp = (pd.read_csv("../data/DeliveryPlan.csv", header=None, usecols=list(COLS), low_memory=False)
+        .rename(columns=COLS))
+dp["delivery_date"] = pd.to_datetime(dp["delivery_date"])
+
+# Chỉ giữ phần quá khứ (sau ngày chốt là kế hoạch tương lai)
+hist = dp[dp["delivery_date"] &lt; "2026-12-07"]
+
+# Gộp theo tuần (bắt đầu thứ 2) và theo mã -&gt; định dạng unique_id, ds, y
+weekly = (hist.groupby(["item_code", pd.Grouper(key="delivery_date", freq="W-MON", label="left", closed="left")])
+              ["quantity"].sum().reset_index()
+              .rename(columns={"item_code": "unique_id", "delivery_date": "ds", "quantity": "y"}))
+print(weekly.shape, weekly["ds"].min().date(), weekly["ds"].max().date())</pre></div>
+  <p class="cap">Đã chạy thử với pandas 2.2.3 từ thư mục repo: ra 42.397 dòng (mã × tuần), từ 01/01/2024 đến 30/11/2026. Định dạng <code>unique_id, ds, y</code> dùng được ngay với statsforecast.</p>
+
+  <h3 style="margin:34px 0 12px;font-size:22px">Gắn với cấu trúc repo</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Giai đoạn</th><th>Thư mục / file</th></tr></thead>
+    <tbody>
+      <tr><td>G1</td><td><code>src/data/</code>, <code>docs/data_dictionary.md</code>, <code>data/processed/</code> (không push)</td></tr>
+      <tr><td>G2</td><td><code>notebooks/01_eda_*</code>, <code>reports/figures/</code>, <code>reports/tables/series_segments.csv</code></td></tr>
+      <tr><td>G3</td><td><code>src/evaluation/</code>, <code>experiments/configs/baseline_*.yaml</code></td></tr>
+      <tr><td>G4</td><td><code>src/features/</code>, <code>src/models/</code>, <code>notebooks/02_*…04_*</code>, <code>experiments/runs/</code></td></tr>
+      <tr><td>G5–G6</td><td><code>docs/model_card.md</code>, <code>reports/tables/leaderboard_*.csv</code></td></tr>
+      <tr><td>G7–G8</td><td><code>src/pipeline/</code> (sẽ thêm), <code>tests/</code></td></tr>
+    </tbody>
+  </table></div>
+
+  <h3 style="margin:34px 0 12px;font-size:22px">Rủi ro</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Rủi ro</th><th>Ảnh hưởng</th><th>Cách xử lý</th></tr></thead>
+    <tbody>
+      <tr><td>Không lấy được phiếu xuất</td><td>Chỉ dự báo được "khách sẽ đặt"</td><td>Dùng KHGH, ghi rõ giới hạn; là ưu tiên số 1</td></tr>
+      <tr><td>Không có lịch sử KHGH</td><td>Backtest đẹp giả</td><td>Tự lưu bản chụp mỗi tuần từ bây giờ</td></tr>
+      <tr><td>Phụ thuộc Honda (37,9%)</td><td>Một quyết định của khách làm lệch tất cả</td><td>Tách chuỗi theo khách lớn, theo dõi Bias riêng</td></tr>
+      <tr><td>Đa số mã thưa / mới</td><td>Lỗi cao, chọn mô hình không ổn định</td><td>Chọn theo nhóm; dự báo cấp nhóm rồi chia xuống</td></tr>
+      <tr><td>Mô hình nền cần GPU</td><td>Chi phí vận hành</td><td>Track A/B/D chạy CPU; chỉ giữ Track C nếu thắng rõ</td></tr>
+      <tr><td>Bravo đổi cấu trúc dữ liệu</td><td>Pipeline gãy</td><td><code>validate.py</code> dừng sớm và báo lỗi rõ</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3 style="margin:34px 0 12px;font-size:22px">Sáu câu hỏi cần chốt với FOMECO</h3>
+  <ol class="todo">
+    <li><span>"Nhu cầu thật" là lượng xuất bán (chứng từ HD) hay KHGH sau lần sửa cuối?</span></li>
+    <li><span>Khách gửi KHGH theo chu kỳ nào, bao lâu thì chốt cứng? Bravo có lưu các phiên bản cũ không?</span></li>
+    <li><span>Ý nghĩa các cột 7, 8, 9, 14, 17 trong DeliveryPlan?</span></li>
+    <li><span>Lead time sản xuất thành phẩm và lead time mua vật tư là bao lâu?</span></li>
+    <li><span>Mức phục vụ mong muốn cho từng nhóm hàng / khách?</span></li>
+    <li><span>Ai dùng kết quả dự báo, ở đâu: dashboard, Excel, hay ghi ngược vào Bravo?</span></li>
+  </ol>
+
+  <div class="callout c-good"><b class="t">Tiêu chí thành công đề xuất</b>Trên khoảng 300 mã chính: WAPE theo tuần ở tầm 4–13 tuần thấp hơn mốc tốt nhất ít nhất 15%, |Bias| ≤ 5%, khoảng P10–P90 phủ 75–85% giá trị thật. Nhóm cần chốt lại con số này với FOMECO.</div>
+</section>

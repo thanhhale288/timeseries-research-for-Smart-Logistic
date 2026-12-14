@@ -1,0 +1,1222 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Smart Logistic · Kế hoạch dự báo end-to-end</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+
+/* Layout: báo-tạp chí nhiều trang (tab), mỗi trang một chủ đề. Nền trắng chữ đen. */
+:root{
+  color-scheme:light;
+  --bg:#ffffff; --fg:#121417; --muted:#5a5f66; --line:#e4e6ea; --soft:#f5f6f8; --soft2:#fafbfc;
+  --ink:#121417;
+  --inf:#2563eb; --env:#7c3aed; --cap:#0f9488; --ado:#d97706; --ecdn:#dc2626; --ecc:#c026d3;
+  --inf-bg:#eef3ff; --env-bg:#f3eeff; --cap-bg:#e9f8f6; --ado-bg:#fff5e6; --ecdn-bg:#fdeeee; --ecc-bg:#fbeefd;
+  --good:#1f8a46; --good-bg:#eaf7ef; --warn:#b7791f; --warn-bg:#fff8e6; --bad:#c0392b; --bad-bg:#fdeeec;
+  --f-display:"Space Grotesk","Be Vietnam Pro",system-ui,sans-serif;
+  --f-body:"Be Vietnam Pro",system-ui,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:16px;line-height:1.65}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:30;background:var(--bg)}
+.wrap{max-width:1120px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,h3,h4{font-family:var(--f-display);text-wrap:balance;margin:0;line-height:1.2;letter-spacing:-.01em}
+p{margin:0}
+code,.mono{font-family:var(--f-mono);font-size:.9em}
+.eyebrow{font-family:var(--f-mono);font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.muted{color:var(--muted)}
+.n{font-variant-numeric:tabular-nums}
+
+/* masthead + tabs */
+.mast{border-bottom:3px solid var(--ink);padding-block:18px 12px}
+.mast .row{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
+.mast .brand{font-family:var(--f-display);font-weight:700;font-size:clamp(22px,3.4vw,30px);letter-spacing:-.02em}
+.mast .brand span{font-family:var(--f-mono);font-size:.5em;font-weight:600;vertical-align:middle;border:1.5px solid var(--ink);padding:2px 6px;border-radius:4px;margin-left:8px;letter-spacing:.04em}
+.mast .meta{font-family:var(--f-mono);font-size:12px;color:var(--muted)}
+.tabs{position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);z-index:20;border-bottom:1px solid var(--line)}
+.tabs .wrap{display:flex;gap:2px;overflow-x:auto;scrollbar-width:thin}
+.tabs a{flex:none;display:block;padding:12px 14px 10px;color:var(--muted);text-decoration:none;font-weight:600;font-size:14px;border-bottom:3px solid transparent;white-space:nowrap}
+.tabs a .i{font-family:var(--f-mono);font-size:11px;margin-right:6px;opacity:.7}
+.tabs a:hover{color:var(--fg)}
+.tabs a.on{color:var(--fg);border-bottom-color:var(--ink)}
+.tabs a:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid var(--inf);outline-offset:2px}
+
+.view{padding-block:32px 56px}
+.view[hidden]{display:none!important}
+.vhead{display:grid;gap:8px;margin-bottom:26px;max-width:760px}
+.vhead h2{font-size:clamp(26px,4vw,38px);font-weight:700}
+.vhead p{font-size:17px;color:#33373d}
+.pager{display:flex;justify-content:space-between;gap:10px;margin-top:40px;padding-top:18px;border-top:1px solid var(--line)}
+.pager a{color:var(--fg);text-decoration:none;font-weight:600;border:1px solid var(--line);padding:10px 16px;border-radius:10px;font-size:14px}
+.pager a:hover{background:var(--soft)}
+
+/* generic blocks */
+.grid{display:grid;gap:16px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.g4{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.grid>*{min-width:0}
+.panel{border:1px solid var(--line);border-radius:14px;padding:20px;background:var(--bg)}
+.panel h3{font-size:18px;margin-bottom:6px}
+.panel .sub{font-size:14px;color:var(--muted);margin-bottom:12px}
+.callout{border-radius:12px;padding:14px 18px;font-size:15px;display:block}
+.callout b.t{font-family:var(--f-display);font-size:15px;display:block;margin-bottom:4px}
+.c-info{background:var(--soft);border:1px solid var(--line)}
+.c-warn{background:var(--warn-bg);border:1px solid #efd9a3}
+.c-bad{background:var(--bad-bg);border:1px solid #f1bdb6}
+.c-good{background:var(--good-bg);border:1px solid #b9e2c7}
+.analogy{border:1.5px dashed #b9bec6;border-radius:12px;padding:14px 18px;font-size:15px;background:var(--soft2)}
+.analogy .t{font-family:var(--f-mono);font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:700;display:block;margin-bottom:4px}
+.formula{font-family:var(--f-mono);background:var(--soft2);border:1px solid #d9dce1;border-radius:12px;padding:16px 18px;font-size:14.5px;line-height:1.9;overflow-x:auto}
+.formula .lbl{display:block;font-family:var(--f-body);font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.formula b{font-weight:700}
+.stack{display:grid;gap:16px}
+.chart-box{position:relative;height:300px}
+.chart-box.sm{height:240px}
+.chart-box.lg{height:360px}
+table{border-collapse:collapse;width:100%;font-size:14.5px}
+th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{background:var(--soft);font-size:12.5px;letter-spacing:.03em;font-weight:700}
+td.r,th.r{text-align:right;font-variant-numeric:tabular-nums}
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:12px}
+.chip{font:inherit;font-size:13.5px;font-weight:600;border:1px solid #cfd3d9;background:var(--bg);color:var(--fg);border-radius:999px;padding:6px 13px;cursor:pointer}
+.chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.pill{display:inline-block;font-size:11.5px;font-weight:700;padding:2px 9px;border-radius:999px;border:1px solid;white-space:nowrap;line-height:1.6}
+.dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:0}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13.5px;color:#33373d}
+
+/* FRONT */
+.cover{display:grid;grid-template-columns:1.25fr 1fr;gap:32px;align-items:start;padding-bottom:28px;border-bottom:1px solid var(--line)}
+.cover h1{font-size:clamp(32px,5.4vw,58px);font-weight:700;letter-spacing:-.03em;line-height:1.05}
+.cover h1 em{font-style:normal;background:linear-gradient(transparent 62%,#ffe066 62%)}
+.cover .dek{font-size:18px;color:#33373d;margin-top:16px;max-width:560px}
+.cover .by{font-family:var(--f-mono);font-size:12.5px;color:var(--muted);margin-top:16px}
+.formula-hero{margin-top:22px;border:2px solid var(--ink);border-radius:14px;padding:16px 18px}
+.formula-hero .eq{font-family:var(--f-mono);font-size:clamp(13px,1.7vw,15.5px);line-height:2;font-weight:600}
+.formula-hero .eq span{padding:2px 6px;border-radius:5px;color:#fff;white-space:nowrap}
+.gauge-card{border:1px solid var(--line);border-radius:16px;padding:18px 18px 14px}
+.gauge-card .cap{font-size:13px;color:var(--muted)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin-block:26px}
+.kpis div{padding:16px 16px 14px;border-right:1px solid var(--line)}
+.kpis div:last-child{border-right:0}
+.kpis b{display:block;font-family:var(--f-display);font-size:38px;font-weight:700;line-height:1}
+.kpis span{font-size:13.5px;color:#33373d}
+.story{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:18px}
+.story a.card{display:grid;gap:8px;color:var(--fg);text-decoration:none;border-top:3px solid var(--ink);padding-top:12px}
+.story a.card:hover h3{text-decoration:underline}
+.story h3{font-size:19px}
+.story p{font-size:14.5px;color:#33373d}
+
+/* ORG CHART */
+.org{overflow-x:auto;padding:8px 0 4px}
+.org ul{display:flex;justify-content:center;padding-top:22px;position:relative;margin:0;padding-left:0;list-style:none}
+.org li{position:relative;padding:22px 6px 0;display:flex;flex-direction:column;align-items:center;list-style:none}
+.org li::before,.org li::after{content:"";position:absolute;top:0;right:50%;width:50%;height:22px;border-top:2px solid #9aa1ab}
+.org li::after{right:auto;left:50%;border-left:2px solid #9aa1ab}
+.org li:only-child::before,.org li:only-child::after{display:none}
+.org li:only-child{padding-top:0}
+.org li:first-child::before,.org li:last-child::after{border:0 none}
+.org li:last-child::before{border-right:2px solid #9aa1ab;border-radius:0 6px 0 0}
+.org li:first-child::after{border-radius:6px 0 0 0}
+.org ul ul::before{content:"";position:absolute;top:0;left:50%;border-left:2px solid #9aa1ab;height:22px}
+.org>ul{padding-top:0}
+.node{border:2px solid var(--c,#121417);background:var(--b,#fff);border-radius:12px;padding:10px 12px;min-width:118px;text-align:center;cursor:default;font-size:13px;line-height:1.35}
+.node .k{font-family:var(--f-mono);font-weight:700;font-size:14px;color:var(--c,#121417)}
+.node .w{font-family:var(--f-display);font-weight:700;font-size:22px;line-height:1.1}
+.node .s{font-size:12px;color:#33373d}
+.node.top{background:var(--ink);color:#fff;border-color:var(--ink);min-width:180px}
+.node.top .k,.node.top .s{color:#fff}
+button.node{font:inherit;cursor:pointer;transition:transform .12s}
+button.node:hover{transform:translateY(-2px)}
+button.node.sel{box-shadow:0 0 0 4px color-mix(in srgb,var(--c) 25%,transparent)}
+.pdetail{margin-top:22px;border:1px solid var(--line);border-top:5px solid var(--c);border-radius:14px;padding:18px 20px}
+.subgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px;margin-top:14px}
+.subcard{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--soft2)}
+.subcard .hd{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.subcard .hd b{font-size:14.5px}
+.subcard ul{margin:8px 0 0;padding-left:0;list-style:none;font-size:13.5px;display:grid;gap:4px}
+.subcard li{display:grid;grid-template-columns:auto 1fr;gap:8px}
+.subcard li .m{font-family:var(--f-mono);font-size:12px;font-weight:700;color:var(--c)}
+.bar-in{height:6px;border-radius:3px;background:var(--line);margin-top:6px;overflow:hidden}
+.bar-in i{display:block;height:100%;background:var(--c)}
+.code-anat{display:flex;flex-wrap:wrap;gap:22px;align-items:center}
+.code-anat .big{font-family:var(--f-mono);font-size:clamp(28px,5vw,44px);font-weight:700}
+.code-anat ul{margin:0;padding-left:18px;font-size:15px}
+
+/* TREEMAP */
+.treemap{display:flex;height:380px;border:1px solid var(--line);border-radius:12px;overflow:hidden;gap:2px;background:#fff}
+.tm-col{display:flex;flex-direction:column;gap:2px;min-width:0}
+.tm-col .hdr{color:#fff;font-family:var(--f-mono);font-weight:700;font-size:12px;padding:6px 8px;display:flex;justify-content:space-between;gap:4px;flex:none}
+.tm-cell{min-height:0;padding:6px 8px;font-size:11.5px;line-height:1.3;overflow:hidden;color:#121417;position:relative}
+.tm-cell b{display:block;font-family:var(--f-mono);font-size:12px}
+.tm-cell:hover{outline:2px solid #121417;outline-offset:-2px;z-index:1}
+
+/* STEPS */
+.steps{display:grid;gap:0}
+.step{display:grid;grid-template-columns:52px 1fr;gap:16px;padding-bottom:30px;position:relative}
+.step::before{content:"";position:absolute;left:25px;top:48px;bottom:6px;width:2px;background:var(--line)}
+.step:last-child::before{display:none}
+.step .no{width:52px;height:52px;border-radius:50%;background:var(--ink);color:#fff;font-family:var(--f-display);font-weight:700;font-size:22px;display:flex;align-items:center;justify-content:center}
+.step .body{display:grid;gap:12px;min-width:0}
+.step h3{font-size:21px;padding-top:10px}
+.pipeline{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:26px}
+.pipeline span{font-size:13px;font-weight:600;border:1px solid var(--line);border-radius:999px;padding:6px 12px;background:var(--soft2)}
+.pipeline i{font-style:normal;color:#9aa1ab}
+
+/* demos */
+.demo{border:2px solid var(--ink);border-radius:14px;padding:16px 18px;display:grid;gap:12px;align-content:start}
+.demo .ttl{font-family:var(--f-mono);font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;font-weight:700}
+.lk{display:flex;gap:6px;flex-wrap:wrap}
+.lk button{font:inherit;width:46px;height:46px;border-radius:10px;border:1.5px solid #cfd3d9;background:#fff;font-weight:700;font-size:17px;cursor:pointer;color:var(--fg)}
+.lk button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.out{font-family:var(--f-mono);font-size:15px}
+.out b{font-size:24px;font-family:var(--f-display)}
+.meter{height:14px;background:var(--soft);border-radius:7px;overflow:hidden;border:1px solid var(--line)}
+.meter i{display:block;height:100%;background:var(--ink);transition:width .25s}
+.checks{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:6px;font-size:14px}
+.checks label{display:flex;gap:8px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:6px 10px;cursor:pointer}
+input[type=range]{width:100%;accent-color:#121417}
+.ordinal{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+.ordinal button{font:inherit;font-size:12.5px;line-height:1.3;border:1.5px solid #cfd3d9;background:#fff;border-radius:8px;padding:8px 4px;cursor:pointer;color:var(--fg);min-height:58px}
+.ordinal button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.ordinal button small{display:block;font-family:var(--f-mono);font-weight:700;margin-top:2px}
+
+/* calculator */
+.calc{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+.sl{display:grid;grid-template-columns:72px 1fr 46px;gap:10px;align-items:center;font-size:14px}
+.sl .k{font-family:var(--f-mono);font-weight:700}
+.sl output{font-family:var(--f-mono);font-weight:700;text-align:right}
+.result-big{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.result-big b{font-family:var(--f-display);font-size:64px;line-height:1}
+.levelbar{display:grid;grid-template-columns:repeat(5,1fr);gap:3px;margin-top:6px}
+.levelbar div{padding:8px 4px;text-align:center;font-size:12px;border-radius:6px;background:var(--soft);color:#555;border:1px solid var(--line)}
+.levelbar div b{display:block;font-size:12.5px;color:var(--fg)}
+.levelbar div.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.levelbar div.on b{color:#fff}
+.contrib{display:flex;height:30px;border-radius:8px;overflow:hidden;border:1px solid var(--line)}
+.contrib div{display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#fff;overflow:hidden;white-space:nowrap;transition:flex .25s}
+
+/* decision */
+.dec{display:grid;gap:10px}
+.dec .q{border:2px solid var(--ink);border-radius:12px;padding:12px 16px;font-weight:600}
+.dec .opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}
+.dec .opts>div{border-radius:12px;padding:12px 14px;font-size:14.5px}
+.saaty{display:grid;grid-template-columns:repeat(9,1fr);gap:3px;text-align:center;font-size:11.5px}
+.saaty div{padding:8px 2px;border-radius:6px;background:var(--soft);border:1px solid var(--line)}
+.saaty div b{display:block;font-family:var(--f-mono);font-size:16px}
+.saaty div.k{background:var(--ink);color:#fff;border-color:var(--ink)}
+
+/* survey flow */
+.flow{display:grid;gap:8px;max-width:760px}
+.fbox{border:2px solid var(--ink);border-radius:12px;padding:12px 16px}
+.fbox.q{border-style:dashed}
+.farrow{text-align:center;color:#9aa1ab;font-size:18px;line-height:1}
+.fsplit{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fsplit>div{border-radius:12px;padding:12px 14px;border:1px solid var(--line)}
+
+/* lookup */
+.ctrl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}
+.ctrl input[type=search]{font:inherit;font-size:15px;padding:9px 12px;border:1px solid #cfd3d9;border-radius:10px;flex:1;min-width:200px;max-width:420px;background:#fff;color:var(--fg)}
+#indTable td{font-size:13.5px}
+#indTable tr.row{cursor:pointer}
+#indTable tr.row:hover td{background:var(--soft2)}
+#indTable tr.det td{background:var(--soft2);white-space:pre-line;font-size:13px}
+.wbar{display:inline-block;height:8px;border-radius:4px;vertical-align:middle;margin-right:6px}
+.st-direct{background:var(--good-bg);color:var(--good);border-color:#b9e2c7}
+.st-proxy{background:var(--warn-bg);color:#94600f;border-color:#efd9a3}
+.st-weak{background:var(--bad-bg);color:var(--bad);border-color:#f1bdb6}
+.st-sec{background:var(--inf-bg);color:#1d4fbf;border-color:#b8cbf5}
+.st-comp{background:var(--soft);color:#444;border-color:#cfd3d9}
+.st-out{background:var(--soft);color:#888;border-color:#cfd3d9;text-decoration:line-through}
+
+/* glossary */
+.gloss{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.gl{border:1px solid var(--line);border-radius:12px;padding:11px 14px}
+.gl .ab{font-family:var(--f-mono);font-weight:700;font-size:15px}
+.gl .full{font-size:12.5px;color:var(--muted);font-style:italic}
+.gl .vi{font-size:14px;margin-top:3px}
+.todo{display:grid;gap:8px;counter-reset:t;padding:0;margin:0;list-style:none}
+.todo li{display:grid;grid-template-columns:30px 1fr;gap:10px;align-items:start;font-size:15px}
+.todo li::before{counter-increment:t;content:counter(t);width:26px;height:26px;border-radius:50%;border:1.5px solid var(--ink);display:flex;align-items:center;justify-content:center;font-family:var(--f-mono);font-size:12px;font-weight:700}
+details{border:1px solid var(--line);border-radius:12px;padding:10px 16px}
+details summary{cursor:pointer;font-weight:600}
+footer{border-top:3px solid var(--ink);padding-block:18px 40px;font-size:13px;color:var(--muted)}
+
+@media (max-width:820px){
+  .cover,.calc{grid-template-columns:1fr}
+  .treemap{height:460px}
+  .tm-cell{font-size:10.5px;padding:4px 5px}
+  .tm-cell span{display:none}
+}
+@media (max-width:560px){
+  body{font-size:15px}
+  .step{grid-template-columns:40px 1fr;gap:12px}
+  .step .no{width:40px;height:40px;font-size:18px}
+  .step::before{left:19px;top:40px}
+  .kpis div{border-right:0;border-bottom:1px solid var(--line)}
+  .saaty{font-size:9.5px}
+  .levelbar div{font-size:10px}
+  .levelbar div b{font-size:10.5px}
+  .fsplit{grid-template-columns:1fr}
+  .treemap{flex-direction:column;height:auto}
+  .tm-col{flex-direction:row;flex-wrap:wrap;height:auto!important;width:auto!important}
+  .tm-col .hdr{width:100%}
+  .tm-cell{flex:1 1 45%!important;min-height:44px}
+  .tm-cell span{display:inline}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+@media (max-width:560px){
+  .tabs a{padding:10px 11px 8px;font-size:13px}
+  .vhead h2{font-size:25px}
+  .vhead p{font-size:15.5px}
+  .view{padding-block:24px 44px}
+  .panel{padding:16px}
+  .demo{padding:14px}
+  .callout{padding:12px 14px;font-size:14.5px}
+  .analogy{font-size:14.5px}
+  .cover .dek{font-size:16px}
+  .formula{font-size:13px;padding:12px 13px}
+  .formula-hero .eq{font-size:13px}
+  .kpis b{font-size:30px}
+  .chart-box{height:260px}
+  .chart-box.lg{height:300px}
+  .chart-box.sm{height:220px}
+  table{font-size:13px}
+  th,td{padding:7px 8px}
+  .node{min-width:98px;padding:8px 9px}
+  .node .w{font-size:18px}
+  .node.top{min-width:150px}
+  .org li{padding-left:4px;padding-right:4px}
+  .pdetail{padding:14px}
+  .subgrid{grid-template-columns:1fr}
+  .saaty{grid-template-columns:repeat(3,1fr)}
+  .ordinal{grid-template-columns:repeat(2,1fr)}
+  .ctrl input[type=search]{min-width:0;width:100%;max-width:none;flex:1 1 100%}
+  .gloss{grid-template-columns:1fr}
+  .story{grid-template-columns:1fr}
+  .dec .opts{grid-template-columns:1fr}
+  .pager a{padding:9px 12px;font-size:13px}
+  .mast .meta{font-size:11px}
+  .step h3{font-size:19px}
+  .treemap{height:auto}
+  .tm-col{width:100%!important;flex:none!important}
+  .tm-cell{flex:1 1 45%!important;min-height:52px}
+  .tm-cell span{display:inline}
+  .hbar{height:34px}
+}
+footer{overflow-wrap:anywhere;padding-inline:max(16px,env(safe-area-inset-left,0px))}
+.step{grid-template-columns:40px minmax(0,1fr)}
+@media (min-width:561px){.step{grid-template-columns:52px minmax(0,1fr)}}
+.step>.body{min-width:0}
+.step .body{grid-template-columns:minmax(0,1fr)}
+.panel,.demo,.callout,.formula,.analogy{min-width:0;max-width:100%}
+abbr.tip{text-decoration:underline dotted;text-decoration-thickness:1.5px;text-underline-offset:3px;cursor:help;outline:none;border-radius:3px}
+abbr.tip:hover,abbr.tip:focus-visible{background:rgba(255,224,102,.55)}
+.eq abbr.tip:hover,.eq abbr.tip:focus-visible{background:rgba(255,255,255,.28)}
+#tip{position:fixed;z-index:60;left:0;top:0;max-width:min(300px,calc(100vw - 16px));background:#fff;color:#121417;border:2px solid #121417;border-radius:10px;padding:9px 12px;font-family:var(--f-body);font-size:13.5px;line-height:1.5;box-shadow:0 6px 22px rgba(0,0,0,.18);pointer-events:none;opacity:0;transition:opacity .12s;font-weight:400;text-align:left;letter-spacing:0;text-transform:none}
+#tip.on{opacity:1}
+#tip b{display:block;font-family:var(--f-display);font-size:14.5px;margin-bottom:2px}
+#tip em{font-style:normal;font-family:var(--f-mono);font-size:11.5px;color:#5a5f66;display:block;margin-top:4px}
+
+/* bổ sung: code, backtest bar, pill nhóm, bảng mở rộng */
+pre.code{font-family:var(--f-mono);font-size:13px;line-height:1.65;background:#0f1115;color:#e8eaed;border-radius:12px;padding:14px 16px;overflow-x:auto;margin:0;tab-size:4}
+pre.code .c{color:#8b949e}
+pre.code .k{color:#ff9e64}
+pre.code .s{color:#a5d6a7}
+.codehd{display:flex;justify-content:space-between;align-items:center;font-family:var(--f-mono);font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:700;margin-bottom:6px}
+.codehd button{font:inherit;font-size:11px;border:1px solid var(--line);background:#fff;border-radius:6px;padding:3px 8px;cursor:pointer;color:var(--fg)}
+.ro{display:grid;gap:6px;font-family:var(--f-mono);font-size:12px}
+.ro .r{display:grid;grid-template-columns:86px 1fr;gap:10px;align-items:center}
+.ro .bar{display:flex;height:22px;border-radius:6px;overflow:hidden;border:1px solid var(--line)}
+.ro .tr{background:var(--ink)}
+.ro .te{background:#ffe066}
+.ro .no{background:var(--soft)}
+.fam-stat{background:var(--inf-bg);color:#1d4fbf;border-color:#b8cbf5}
+.fam-ml{background:var(--cap-bg);color:#0b6b62;border-color:#a9dcd5}
+.fam-dl{background:var(--env-bg);color:#5b21b6;border-color:#d4c3f7}
+.fam-fm{background:var(--ado-bg);color:#94600f;border-color:#efd9a3}
+.fam-fw{background:var(--soft);color:#444;border-color:#cfd3d9}
+.fit-good{background:var(--good-bg);color:var(--good);border-color:#b9e2c7}
+.fit-mid{background:var(--warn-bg);color:#94600f;border-color:#efd9a3}
+.fit-bad{background:var(--bad-bg);color:var(--bad);border-color:#f1bdb6}
+table.xt td{font-size:13.5px}
+table.xt tr.row{cursor:pointer}
+table.xt tr.row:hover td{background:var(--soft2)}
+table.xt tr.det td{background:var(--soft2);font-size:13.5px}
+.lb td.best{font-weight:700}
+.lb tr.win td{background:var(--good-bg)}
+.vs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.vs>div{border-radius:12px;padding:12px 14px;border:1px solid var(--line)}
+.ref li{margin-bottom:6px;font-size:14px}
+.ref a{color:#1d4fbf;overflow-wrap:anywhere}
+@media (max-width:560px){.vs{grid-template-columns:1fr}.ro .r{grid-template-columns:64px 1fr}pre.code{font-size:12px}}
+
+</style></head><body style="margin:0">
+
+<header class="mast">
+  <div class="wrap row">
+    <div class="brand">Smart Logistic · Dự báo nhu cầu FOMECO <span>REPORT</span></div>
+    <div class="meta">Bản HTML của plan/plan.md · dữ liệu BravoDW chốt 08/12/2026 · bản 14/12/2026</div>
+  </div>
+</header>
+<nav class="tabs" aria-label="Các trang">
+  <div class="wrap" id="tabs"></div>
+</nav>
+
+<main class="wrap">
+<!-- ===== 01-front.html ===== -->
+<section class="view" id="v-front" data-title="Trang nhất">
+  <div class="cover">
+    <div>
+      <div class="eyebrow">Trang nhất · Tổng quan kế hoạch</div>
+      <h1 style="margin-top:10px">Kế hoạch giao hàng chỉ nhìn được 4 tuần, <em>dự báo phải lấp 9 tuần còn lại</em></h1>
+      <p class="dek">Report này là bản đọc dễ của <code>plan/plan.md</code>. Nó trả lời 6 câu hỏi: dữ liệu đang có gì, chọn mô hình thế nào, cần thêm dữ liệu gì, bắt đầu build từ đâu, đo bằng chỉ số nào, và đầu ra trông ra sao. Mọi con số tính trực tiếp từ 3 file CSV export BravoDW ngày 08/12/2026.</p>
+      <div class="formula-hero">
+        <div class="eyebrow" style="margin-bottom:4px">Quy trình trong một dòng</div>
+        <div class="eq">KHGH + lịch sử → <span style="background:var(--inf)">Phân nhóm chuỗi</span> → <span style="background:var(--cap)">Nhiều mô hình thi đấu</span> → <span style="background:var(--ado)">Backtest chọn mô hình</span> → <span style="background:var(--ink)">P10–P90 cho dashboard</span></div>
+        <div class="muted" style="font-size:13.5px;margin-top:6px">Mỗi thứ 2 chạy lại toàn bộ; dự báo theo tuần, theo mã, 13 tuần tới (≈ 30/60/90 ngày).</div>
+      </div>
+      <p class="by">Nguồn: plan/plan.md · docs/data_dictionary.md · BT-01 · research Dự báo AUTO · Mô tả Dashboard FOMECO · cập nhật 14/12/2026</p>
+    </div>
+    <div class="gauge-card">
+      <div class="eyebrow">KHGH đã có cho các tuần tới (% so với tuần trung bình 2026)</div>
+      <div class="chart-box" style="height:260px"><canvas id="chFront" aria-label="Phần trăm sản lượng KHGH đã biết cho từng tuần tương lai"></canvas></div>
+      <p class="cap" style="margin-top:8px">Số thật. Tuần 07/12 đã có 98%, nhưng từ tuần 04/01/2027 chỉ còn dưới 20%. Đây là khoảng trống mà mô hình dự báo phải lấp.</p>
+    </div>
+  </div>
+
+  <div class="kpis">
+    <div><b>220.385</b><span>dòng kế hoạch giao hàng, 01/2024 → 04/2027</span></div>
+    <div><b>2.340</b><span>mã hàng; 304 mã chính chiếm 79,6% sản lượng</span></div>
+    <div><b>~4 tuần</b><span>tầm nhìn của KHGH trước khi gần như trống</span></div>
+    <div><b>48,5%</b><span>WAPE tốt nhất khi dự báo từng mã theo tuần (mô hình mốc)</span></div>
+    <div><b>16,4%</b><span>WAPE khi dự báo tổng công ty theo tuần</span></div>
+  </div>
+
+  <div class="callout c-good" style="margin-bottom:16px"><b class="t">Kết luận ngắn</b>Dữ liệu hiện có đủ để bắt đầu: 3 năm lịch sử theo tuần, khoảng 300 mã có chuỗi đủ dài. Chạy thử cho thấy dự báo từng mã theo tuần rất khó (sai ~49%), còn dự báo tổng thì ổn (~16%). Vì vậy kế hoạch đi theo hướng: chọn mô hình theo nhóm chuỗi, đưa KHGH vào làm biến đầu vào, và đối chiếu giữa các cấp mã → nhóm → tổng. Việc cần làm ngay là xin thêm <b>lượng thực xuất</b> và <b>lịch sử các lần sửa KHGH</b>.</div>
+  <div class="analogy"><span class="t">Ví von cho dễ hình dung</span>KHGH giống đèn pha ô tô: soi rất rõ 4 tuần trước mặt, xa hơn thì tối. Mô hình dự báo là bản đồ dựa trên những lần đã đi đường này. Đường gần thì tin đèn pha, đường xa thì dựa vào bản đồ, và bản đồ phải được kiểm tra bằng cách chạy lại những chuyến cũ (backtest).</div>
+
+  <h3 style="margin:34px 0 14px;font-size:22px">Đọc theo từng trang</h3>
+  <div class="story" id="storyCards"></div>
+
+  <div class="callout c-warn" style="margin-top:22px"><b class="t">Giới hạn của số liệu trong report</b>Biến mục tiêu đang tạm dùng là <b>số lượng KHGH của các ngày đã qua</b> (bản chụp mới nhất), chưa phải lượng thực xuất kho. Kết quả backtest ở trang "Chạy thử" là mốc sơ bộ, sẽ phải chạy lại khi có dữ liệu thực xuất.</div>
+</section>
+
+<!-- ===== 02-bai-toan.html ===== -->
+<section class="view" id="v-bai-toan" data-title="Bài toán" data-story="Dự báo gì, cho ai dùng, và vì sao dashboard đang thiếu dự báo cho 60–90 ngày." hidden>
+  <div class="vhead">
+    <div class="eyebrow">Trang 2 · Mục tiêu</div>
+    <h2>Dashboard đang coi KHGH là nhu cầu, nên phần 60–90 ngày gần như trống</h2>
+    <p>Trang này định nghĩa bài toán: dự báo cái gì, ở cấp nào, xa bao nhiêu, và kết quả sẽ được dùng ở đâu.</p>
+  </div>
+
+  <div class="grid g2">
+    <div class="panel" style="border-top:5px solid var(--inf)"><div class="eyebrow">Hiện tại</div><h3>Nhu cầu = cộng dồn KHGH</h3><p class="sub" style="margin:0">Theo tài liệu dashboard, <code>DemandQty_30/60/90</code> là tổng kế hoạch giao hàng của khách trong 30/60/90 ngày tới. Định mức tối thiểu 30 ngày cũng lấy bằng nhu cầu 30 ngày vì <code>MinStockQty</code> trong BravoDW còn trống.</p></div>
+    <div class="panel" style="border-top:5px solid var(--ado)"><div class="eyebrow">Vấn đề</div><h3>KHGH chỉ đầy đủ khoảng 4 tuần</h3><p class="sub" style="margin:0">Tháng 01/2027 hiện chỉ có 0,57 triệu sản phẩm trong khi mỗi tháng thường là 10–14 triệu. Vì vậy chỉ số thiếu hụt 60N/90N đang báo thấp hơn thực tế, hàng có thể thiếu mà dashboard vẫn báo an toàn.</p></div>
+  </div>
+
+  <h3 style="margin:34px 0 12px;font-size:22px">KHGH đã biết giảm nhanh theo từng tuần tới</h3>
+  <div class="chart-box"><canvas id="chVis" aria-label="Sản lượng KHGH đã biết cho các tuần tương lai so với trung bình tuần 2026"></canvas></div>
+  <p class="cap">Cột: sản lượng KHGH đã có cho từng tuần tương lai (triệu sản phẩm, chốt 08/12/2026). Đường ngang: trung bình một tuần năm 2026 (2,85 triệu). Chỉ hiện các tuần có dữ liệu.</p>
+
+  <h3 style="margin:34px 0 12px;font-size:22px">Định nghĩa bài toán</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Hạng mục</th><th>Đề xuất</th><th>Lý do</th></tr></thead>
+    <tbody>
+      <tr><td>Biến mục tiêu</td><td>Lượng xuất thực tế theo mã, theo tuần. Tạm thời: số lượng KHGH đã qua</td><td>Dự báo "khách sẽ nhận", không chỉ "khách đã báo"</td></tr>
+      <tr><td>Đơn vị chuỗi</td><td>Mã hàng; mã × khách lớn; nhóm hàng; tổng công ty</td><td>Dashboard lọc theo cả mã, nhóm và khách</td></tr>
+      <tr><td>Tần suất</td><td>Tuần, bắt đầu thứ 2</td><td>Giao từ thứ 2 đến thứ 7, Chủ nhật gần như không có; dữ liệu ngày quá nhiễu</td></tr>
+      <tr><td>Tầm dự báo</td><td>13 tuần; báo cáo riêng tuần 1–4, 5–9, 10–13</td><td>Khớp với các nút 30N / 60N / 90N</td></tr>
+      <tr><td>Ngày chốt</td><td>Sáng thứ 2 hằng tuần</td><td>Có KHGH mới nhất của tuần trước</td></tr>
+      <tr><td>Đầu ra</td><td>P50 và P10, P25, P75, P90</td><td>P50 để lập kế hoạch, P90 để tính tồn an toàn</td></tr>
+      <tr><td>Phạm vi đầu</td><td>Thành phẩm có KHGH</td><td>Vật tư tính sau, qua BOM</td></tr>
+    </tbody>
+  </table></div>
+
+  <div class="callout c-good"><b class="t">Nên làm</b>Chốt bảng trên với phòng kinh doanh và kho trong tuần đầu tiên. Quan trọng nhất là thống nhất <b>biến mục tiêu</b>, vì mọi con số đo lường phía sau đều phụ thuộc vào nó.</div>
+</section>
+
+<!-- ===== 03-du-lieu.html ===== -->
+<section class="view" id="v-du-lieu" data-title="Dữ liệu hiện có" data-story="Ba file CSV: một bảng kế hoạch giao hàng và hai bảng danh mục, các cột và các điểm cần lưu ý." hidden>
+  <div class="vhead">
+    <div class="eyebrow">Trang 3 · Dữ liệu</div>
+    <h2>Có ba bảng, nhưng chỉ DeliveryPlan chứa chuỗi thời gian</h2>
+    <p>Ba file trong <code>../data/</code> được export từ kho BravoDW lúc 08/12/2026 16:00. Cả ba <b>không có dòng tiêu đề</b>: tên cột dưới đây do nhóm suy ra từ dữ liệu, cột có dấu ❓ cần FOMECO xác nhận.</p>
+  </div>
+
+  <div class="grid g3">
+    <div class="panel" style="border-top:5px solid var(--inf)"><div class="eyebrow">Bảng sự kiện</div><h3>DeliveryPlan.csv</h3><p class="sub" style="margin:0">220.385 dòng × 19 cột, 44 MB. Mỗi dòng: ngày giao × khách × mã hàng × số lượng × đơn giá × số đơn bán (SO). 02/01/2024 → 01/04/2027, trong đó 4.447 dòng sau ngày chốt là kế hoạch tương lai.</p></div>
+    <div class="panel" style="border-top:5px solid var(--cap)"><div class="eyebrow">Danh mục</div><h3>DimItem.csv</h3><p class="sub" style="margin:0">29.739 mã × 16 cột: nhóm hàng 3 cấp, đơn vị tính, loại hàng (Thành phẩm / Vật tư / Dịch vụ), tài khoản kế toán, đơn giá. Khớp 100% với mã trong DeliveryPlan.</p></div>
+    <div class="panel" style="border-top:5px solid var(--env)"><div class="eyebrow">Danh mục</div><h3>DimCustomer.csv</h3><p class="sub" style="margin:0">5.293 đối tác × 15 cột: mã, tên, địa chỉ, loại đối tác, thị trường (ND/XK/FDI). Cột 6 chứa email và số điện thoại, phải bỏ khi xử lý.</p></div>
+  </div>
+
+  <h3 style="margin:34px 0 12px;font-size:22px">Các cột của DeliveryPlan</h3>
+  <div class="ctrl"><div class="chips" id="fCols"></div></div>
+  <div class="tbl"><table class="xt" id="tCols"><thead><tr><th>#</th><th>Tên đề xuất</th><th>Vai trò</th><th>Ví dụ / ghi chú</th></tr></thead><tbody></tbody></table></div>
+  <p class="cap">Bấm vào một dòng để xem chi tiết. Chi tiết đầy đủ của cả 3 bảng ở <code>docs/data_dictionary.md</code>.</p>
+
+  <h3 style="margin:34px 0 12px;font-size:22px">Sản lượng tăng đều qua 3 năm</h3>
+  <div class="chart-box"><canvas id="chMonthly" aria-label="Tổng số lượng KHGH theo tháng 2024–2027"></canvas></div>
+  <p class="cap">Triệu sản phẩm mỗi tháng. Từ 9–10 triệu (2024) lên 11–14 triệu (2026). Tháng 2 giảm do Tết. Các tháng 2027 (màu nhạt) mới chỉ là phần KHGH đã biết, chưa phải số đầy đủ.</p>
+
+  <div class="grid g2" style="margin-top:20px">
+    <div class="panel"><div class="eyebrow">Khách hàng</div><h3>Honda VN chiếm 37,9% giá trị</h3>
+      <div class="chart-box sm"><canvas id="chCust" aria-label="Tỷ trọng giá trị theo khách hàng"></canvas></div>
+      <p class="cap">6 khách lớn nhất chiếm 61% giá trị. Một thay đổi kế hoạch của Honda làm lệch cả dự báo tổng.</p></div>
+    <div class="panel"><div class="eyebrow">Ngày trong tuần</div><h3>Thứ 2–6 đều, thứ 7 ít, Chủ nhật gần như không</h3>
+      <div class="chart-box sm"><canvas id="chDow" aria-label="Số dòng giao hàng theo thứ trong tuần"></canvas></div>
+      <p class="cap">Số dòng giao hàng theo thứ. Đây là lý do chọn dự báo theo tuần thay vì theo ngày.</p></div>
+  </div>
+
+  <div class="callout c-warn"><b class="t">Các điểm bất thường cần hỏi lại</b><span>• Cột 9 luôn bằng 0: có thể là "số lượng đã giao" nhưng chưa được điền.<br>• Cột 17 (VP / HN / OTO) trống 25%: có thể là khu vực hoặc bộ phận bán.<br>• Cột 7, 8 (06AF, 9204…) có thể là mã model xe của khách.<br>• Số lượng × đơn giá = thành tiền ở 99,99% số dòng, dữ liệu khá sạch.<br>• Khoảng 50% số dòng trùng (ngày, khách, mã) vì cùng ngày có nhiều đơn SO; phải cộng gộp trước khi dự báo.</span></div>
+  <div class="callout c-good"><b class="t">Nên làm</b>Viết một hàm đọc dữ liệu duy nhất (<code>src/data/load.py</code>), đặt tên cột theo data dictionary và bỏ cột thông tin cá nhân. Mọi notebook dùng chung hàm này để không ai đọc nhầm cột.</div>
+</section>
+
+<!-- ===== 04-dac-diem.html ===== -->
+<section class="view" id="v-dac-diem" data-title="Đặc điểm chuỗi" data-story="Sản lượng tập trung ở ít mã; phần lớn mã bán gián đoạn; Tết làm dừng hẳn một tuần." hidden>
+  <div class="vhead">
+    <div class="eyebrow">Trang 4 · Phân tích dữ liệu</div>
+    <h2>Một nửa sản lượng nằm ở 112 mã bán đều, phần còn lại thưa và gián đoạn</h2>
+    <p>Trước khi chọn mô hình cần biết các chuỗi trông như thế nào. Trang này gộp dữ liệu theo tuần (01/2024 → tuần 30/11/2026) và đo ba thứ: mức độ tập trung, độ đều đặn và hiệu ứng Tết.</p>
+  </div>
+
+  <div class="grid g2">
+    <div class="panel"><div class="eyebrow">Mức tập trung (Pareto)</div><h3>100 mã = 78% sản lượng</h3>
+      <div class="chart-box sm"><canvas id="chPareto" aria-label="Tỷ trọng sản lượng cộng dồn theo số mã lớn nhất"></canvas></div>
+      <p class="cap">Top 10 mã: 31%. Top 300 mã: 94,7%. Hơn 1.000 mã còn lại cộng lại chưa tới 1%.</p></div>
+    <div class="panel"><div class="eyebrow">Số ngày có giao hàng của mỗi mã</div><h3>822 mã chỉ xuất hiện đúng 1 ngày</h3>
+      <div class="chart-box sm"><canvas id="chDays" aria-label="Phân bố số ngày phát sinh của mỗi mã"></canvas></div>
+      <p class="cap">Chỉ 301 mã có trên 52 ngày giao hàng. Mã quá thưa thì không có gì để mô hình học.</p></div>
+  </div>
+
+  <h3 style="margin:34px 0 12px;font-size:22px">Phân nhóm theo độ đều đặn (ADI và CV²)</h3>
+  <p>Hai con số đo độ "khó" của một chuỗi, theo cách phân loại của Syntetos và Boylan (2005):</p>
+  <div class="formula"><span class="lbl">Công thức</span>ADI = số tuần ÷ số tuần có giao hàng &nbsp;&nbsp;·&nbsp;&nbsp; CV² = (độ lệch chuẩn ÷ trung bình)² của các tuần có giao hàng<br><span class="muted">ADI lớn = giao thưa. CV² lớn = mỗi lần giao lượng rất khác nhau. Ngưỡng: ADI 1,32 và CV² 0,49.</span></div>
+  <div class="chart-box"><canvas id="chSeg" aria-label="Số mã và tỷ trọng sản lượng theo nhóm chuỗi"></canvas></div>
+  <p class="cap">Số thật trên 2.335 mã. Cột xanh: số mã. Cột cam: % sản lượng. Nhóm "Đều" chỉ có 112 mã nhưng chiếm 51,1% sản lượng; nhóm "Gián đoạn" có 744 mã, chiếm 37,9%.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Nhóm</th><th>Điều kiện</th><th class="r">Số mã</th><th class="r">% sản lượng</th><th>Mô hình phù hợp</th></tr></thead>
+    <tbody id="tSeg"></tbody>
+  </table></div>
+
+  <h3 style="margin:34px 0 12px;font-size:22px">Tết làm sản lượng về 0 đúng một tuần</h3>
+  <div class="chart-box sm"><canvas id="chTet" aria-label="Sản lượng các tuần quanh Tết so với mức bình thường"></canvas></div>
+  <p class="cap">Sản lượng tuần so với trung vị 8 tuần trước đó (100% = bình thường). Tuần chứa mùng 1 Tết về 0 ở cả 2025 và 2026; các tuần trước sau gần bình thường. Vì Tết đổi ngày mỗi năm, mô hình "lặp lại cùng tuần năm trước" sẽ đặt tuần nghỉ sai chỗ. Cần đưa lịch Tết vào làm biến đầu vào.</p>
+
+  <h3 style="margin:34px 0 12px;font-size:22px">Ví dụ một chuỗi thật: mã lớn nhất</h3>
+  <div class="chart-box"><canvas id="chExample" aria-label="Sản lượng theo tuần của mã lớn nhất"></canvas></div>
+  <p class="cap" id="capExample"></p>
+
+  <div class="callout c-good"><b class="t">Nên làm</b>Không dùng một mô hình cho tất cả. Chia mã thành 5 nhóm như bảng trên và chọn mô hình riêng cho từng nhóm. 1.076 mã "quá ngắn / mới" (0,7% sản lượng) không nên dự báo riêng: dự báo ở cấp nhóm hàng rồi chia xuống.</div>
+</section>
+
+<!-- ===== 05-can-them.html ===== -->
+<section class="view" id="v-can-them" data-title="Cần thêm dữ liệu" data-story="Bảy nhóm dữ liệu cần xin thêm, xếp theo mức ưu tiên, và vì sao thiếu lịch sử KHGH làm backtest đẹp giả." hidden>
+  <div class="vhead">
+    <div class="eyebrow">Trang 5 · Dữ liệu cần bổ sung</div>
+    <h2>Hai thứ cần nhất: lượng thực xuất và lịch sử các lần sửa KHGH</h2>
+    <p>Dữ liệu hiện có đủ để làm thử, nhưng chưa đủ để đo đúng. Tài liệu dashboard cho thấy BravoDW còn nhiều bảng chưa được export. Bảng dưới xếp theo mức ưu tiên.</p>
+  </div>
+
+  <div class="ctrl"><div class="chips" id="fNeed"></div></div>
+  <div class="tbl"><table class="xt" id="tNeed"><thead><tr><th>Ưu tiên</th><th>Dữ liệu</th><th>Nguồn</th><th>Dùng để làm gì</th></tr></thead><tbody></tbody></table></div>
+  <p class="cap">Bấm vào dòng để xem các trường cần có.</p>
+
+  <h3 style="margin:34px 0 12px;font-size:22px">Vì sao thiếu lịch sử KHGH thì backtest sẽ đẹp giả</h3>
+  <div class="vs">
+    <div style="background:var(--bad-bg)"><b>Cách sai: dùng KHGH bản mới nhất</b><br>Giả sử dự báo tại ngày 01/06/2026. Nếu lấy KHGH tháng 7 từ file hiện tại, đó là bản <i>đã được khách sửa nhiều lần</i>, gần với thực tế. Tại 01/06 thật ra ta chưa có bản đó. Mô hình được "nhìn trộm tương lai" nên backtest đẹp, nhưng khi chạy thật thì kém.</div>
+    <div style="background:var(--good-bg)"><b>Cách đúng: dùng KHGH tại đúng ngày chốt</b><br>Mỗi lần backtest chỉ dùng phiên bản KHGH đã tồn tại tại ngày chốt đó. Cần bảng lịch sử phiên bản (ngày tạo, ngày sửa), hoặc bắt đầu <b>tự lưu bản chụp KHGH mỗi thứ 2</b> từ tuần này.</div>
+  </div>
+  <div class="analogy"><span class="t">Ví von</span>Giống chấm bài thi bằng đề đã có đáp án. Học sinh được điểm cao nhưng không phải vì giỏi. Muốn biết học sinh giỏi thật, phải đưa đề đúng như lúc thi.</div>
+
+  <h3 style="margin:34px 0 12px;font-size:22px">Những thứ nhóm tự làm được ngay</h3>
+  <ol class="todo">
+    <li><span>Lập bảng lịch Việt Nam: Tết (10/02/2024, 29/01/2025, 17/02/2026, 06/02/2027), các ngày lễ, ngày làm bù.</span></li>
+    <li><span>Viết script lưu bản chụp KHGH mỗi thứ 2 (một file parquet một tuần). Sau 3 tháng sẽ có dữ liệu để đo KHGH sai bao nhiêu.</span></li>
+    <li><span>Lập bảng tóm tắt từng mã: nhóm hàng, khách chính, tuần giao đầu tiên và cuối cùng, nhóm ADI/CV².</span></li>
+  </ol>
+
+  <div class="callout c-good"><b class="t">Nên làm</b>Gửi yêu cầu số 1–3 cho bộ phận IT Bravo ngay tuần đầu, kèm yêu cầu <b>xuất có dòng tiêu đề</b> và xác nhận ý nghĩa các cột 7, 8, 9, 14, 17. Trong lúc chờ, cứ làm tiếp với KHGH và ghi rõ giới hạn.</div>
+</section>
+
+<!-- ===== 06-chon-model.html ===== -->
+<section class="view" id="v-chon-model" data-title="Cách chọn mô hình" data-story="Bài học từ BT-01, sáu nhóm mô hình thi đấu, và cây quyết định chọn mô hình theo nhóm chuỗi." hidden>
+  <div class="vhead">
+    <div class="eyebrow">Trang 6 · Chọn mô hình</div>
+    <h2>Chọn mô hình theo nhóm chuỗi, không chọn một mô hình cho tất cả</h2>
+    <p>Không có mô hình nào thắng ở mọi chuỗi. Cách làm: cho nhiều mô hình cùng dự báo lại quá khứ (backtest), chấm điểm cùng một thang, rồi chọn mô hình thắng cho từng nhóm chuỗi.</p>
+  </div>
+
+  <h3 style="margin:10px 0 12px;font-size:22px">Bài học mang sang từ nghiên cứu trước</h3>
+  <div class="grid g3">
+    <div class="panel" style="border-top:5px solid var(--ado)"><div class="eyebrow">BT-01 · 28 chuỗi công khai</div><h3>4 mô hình ngang nhau</h3><p class="sub" style="margin:0">timesfm-3 (WAPE 10,41%), chronos-2 (10,45%), AutoARIMA (10,67%), AutoETS (10,70%) cách nhau chưa tới 0,3 điểm. PatchTST (42,9%) và DLinear (59,2%) kém hẳn.</p></div>
+    <div class="panel" style="border-top:5px solid var(--cap)"><div class="eyebrow">BT-01 · GBDT</div><h3>LightGBM chỉ dùng target thì thua</h3><p class="sub" style="margin:0">CatBoost, LightGBM, XGBoost với feature lag/rolling/lịch thắng 0/36 case. Nhưng BT-01 <b>chưa thử biến ngoại sinh</b> như KHGH, khách hàng, nhóm hàng. Đó là điểm mới của dự án này.</p></div>
+    <div class="panel" style="border-top:5px solid var(--inf)"><div class="eyebrow">Research Dự báo AUTO</div><h3>Quy trình tự chọn</h3><p class="sub" style="margin:0">Nhiều mô hình Auto → backtest cuộn → chọn mô hình thắng → dự báo kèm khoảng tin cậy. Chuỗi gián đoạn dùng Croston/TSB/ADIDA/IMAPA, xếp hạng bằng RMSE. Code mẫu: <code>auto_forecast_demo.py</code>.</p></div>
+  </div>
+
+  <h3 style="margin:34px 0 12px;font-size:22px">Cây quyết định cho từng mã</h3>
+  <div class="flow">
+    <div class="fbox">Một mã hàng, chuỗi theo tuần</div><div class="farrow">↓</div>
+    <div class="fbox q">Có ít nhất 13 tuần lịch sử và 3 tuần có giao hàng?</div>
+    <div class="fsplit"><div><b>Không</b> → dự báo ở cấp nhóm hàng rồi chia theo tỷ trọng, hoặc mô hình nền zero-shot</div><div><b>Có</b> → tính ADI và CV²</div></div>
+    <div class="farrow">↓</div>
+    <div class="fbox q">ADI &lt; 1,32 (giao gần như mọi tuần)?</div>
+    <div class="fsplit"><div><b>Có (đều / biến động)</b> → AutoETS, AutoTheta, timesfm-3, chronos-2, LightGBM có KHGH</div><div><b>Không (gián đoạn / cục)</b> → ADIDA, IMAPA, TSB, Croston; thử chronos-2</div></div>
+    <div class="farrow">↓</div>
+    <div class="fbox">Backtest các ứng viên → chọn mô hình thắng <b>theo nhóm</b> → ghép top 2–3 nếu ghép tốt hơn</div>
+  </div>
+
+  <h3 style="margin:34px 0 12px;font-size:22px">Sáu nhóm mô hình (track) sẽ thi đấu</h3>
+  <div class="ctrl"><div class="chips" id="fTrack"></div></div>
+  <div class="tbl"><table class="xt" id="tTrack"><thead><tr><th>Track</th><th>Mô hình</th><th>Thư viện</th><th>Đánh giá</th></tr></thead><tbody></tbody></table></div>
+  <p class="cap">Bấm vào dòng để xem lý do và cách thử. Phiên bản thư viện cần tra lại trên PyPI lúc cài; statsforecast 2.1.1 đã chạy thử trong report này.</p>
+
+  <div class="callout c-bad"><b class="t">Không làm ở giai đoạn này</b><span>• Deep learning tự huấn luyện (LSTM, PatchTST, TFT): BT-01 cho thấy kém và tốn GPU.<br>• Chọn mô hình riêng cho từng mã có lịch sử ngắn: dễ chọn trúng nhờ may mắn. Ở trang "Chạy thử", chọn theo từng mã chỉ giảm WAPE từ 48,5% xuống 44,7% <i>trên chính dữ liệu dùng để chọn</i>, nên con số thật sẽ còn thấp hơn.</span></div>
+  <div class="callout c-good"><b class="t">Nên làm</b>Bắt đầu bằng Track A + B (chạy CPU, vài chục giây cho 300 mã). Chỉ thêm Track C (cần GPU) và D (cần làm feature) khi đã có mốc so sánh chắc chắn.</div>
+</section>
+
+<!-- ===== 07-do-luong.html ===== -->
+<section class="view" id="v-do-luong" data-title="Đo bằng chỉ số nào" data-story="WAPE là chỉ số chính, Bias giữ cho tồn kho không lệch, và cách backtest để đo công bằng." hidden>
+  <div class="vhead">
+    <div class="eyebrow">Trang 7 · Đánh giá</div>
+    <h2>WAPE đo sai bao nhiêu, Bias đo sai về phía nào, và cả hai đều phải theo dõi</h2>
+    <p>Một mô hình chỉ có giá trị khi đo được nó sai bao nhiêu trên dữ liệu nó chưa thấy. Trang này giải thích các chỉ số và cách backtest.</p>
+  </div>
+
+  <div class="grid g2">
+    <div class="formula"><span class="lbl">WAPE (chỉ số chính)</span>WAPE = Σ |thực tế − dự báo| ÷ Σ thực tế<br><span class="muted">Tổng sai số tuyệt đối chia tổng sản lượng. 20% nghĩa là cứ 100 sản phẩm thì lệch 20. Mã bán nhiều có trọng số lớn hơn, đúng với điều kho quan tâm.</span></div>
+    <div class="formula"><span class="lbl">Bias (độ lệch)</span>Bias = Σ (dự báo − thực tế) ÷ Σ thực tế<br><span class="muted">Dương = dự báo cao, tồn kho thừa. Âm = dự báo thấp, dễ thiếu hàng. Mục tiêu |Bias| ≤ 5%.</span></div>
+  </div>
+
+  <h3 style="margin:34px 0 12px;font-size:22px">Bảng chỉ số</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Chỉ số</th><th>Đo gì</th><th>Dùng khi nào</th></tr></thead>
+    <tbody>
+      <tr><td><b>WAPE</b></td><td>Sai số tuyệt đối có trọng số theo sản lượng</td><td>Xếp hạng chính; báo cáo riêng tuần 1–4, 5–9, 10–13</td></tr>
+      <tr><td><b>Bias</b></td><td>Dự báo cao hay thấp có hệ thống</td><td>Luôn đi kèm WAPE; theo dõi riêng cho khách lớn</td></tr>
+      <tr><td>MASE / RMSSE</td><td>Sai số so với mô hình Naive, không phụ thuộc quy mô</td><td>So sánh mã lớn với mã nhỏ</td></tr>
+      <tr><td>RMSE</td><td>Phạt nặng các sai số lớn</td><td>Xếp hạng nhóm gián đoạn (WAPE "thưởng" cho dự báo toàn số 0)</td></tr>
+      <tr><td>Pinball loss</td><td>Chất lượng của từng mức quantile P10…P90</td><td>Đánh giá dự báo xác suất</td></tr>
+      <tr><td>Độ phủ (coverage)</td><td>% giá trị thật nằm trong khoảng P10–P90</td><td>Kiểm tra khoảng tin cậy; mục tiêu 75–85% cho khoảng 80%</td></tr>
+      <tr><td>Skill so với mốc</td><td>1 − WAPE mô hình ÷ WAPE mốc</td><td>Tiêu chí qua cổng: ≥ 15% so với mốc tốt nhất</td></tr>
+    </tbody>
+  </table></div>
+
+  <div class="demo">
+    <div class="ttl">Thử tay: dự báo cao hoặc thấp hơn thì WAPE và Bias đổi ra sao</div>
+    <p class="sub" style="margin:4px 0 10px">Dữ liệu thật: 13 tuần tổng công ty từ 07/09/2026, dự báo AutoTheta tại ngày chốt 31/08/2026. Kéo thanh trượt để nhân toàn bộ dự báo với một hệ số.</p>
+    <input type="range" id="slBias" min="70" max="130" step="1" value="100" aria-label="Hệ số nhân dự báo (%)">
+    <div class="out">Hệ số = <b id="outK">100%</b> · WAPE = <b id="outW">–</b> · Bias = <b id="outB">–</b></div>
+    <div class="meter"><i id="mW" style="width:10%"></i></div>
+    <p class="cap" style="margin-top:8px">Dự báo gốc thấp hơn thực tế khoảng 14,6% (Bias âm). Tăng dự báo lên 114% thì WAPE giảm từ 15,2% xuống 9,6%. Đây là lý do phải theo dõi Bias: sửa lệch hệ thống là cách giảm lỗi rẻ nhất.</p>
+  </div>
+
+  <h3 style="margin:34px 0 12px;font-size:22px">Backtest: dự báo lại quá khứ, nhiều lần</h3>
+  <p>Chọn vài <b>ngày chốt</b> trong quá khứ. Tại mỗi ngày chốt, mô hình chỉ được thấy dữ liệu trước đó, dự báo 13 tuần tiếp theo, rồi so với thực tế. Cửa sổ huấn luyện mở rộng dần (expanding window), giống giao thức của BT-01.</p>
+  <div class="chart-box sm"><canvas id="chCV" aria-label="Sơ đồ các lần cắt backtest"></canvas></div>
+  <p class="cap">6 lần cắt đã dùng ở trang "Chạy thử": 24/11/2025 → 31/08/2026, mỗi lần cách 8 tuần. Xanh: dữ liệu huấn luyện; cam: 13 tuần dự báo để chấm điểm. Lần cắt đầu phủ Tết 2026.</p>
+
+  <div class="steps">
+    <div class="step"><div class="no">1</div><div class="body"><h3>Không nhìn trộm tương lai</h3><p>Mọi feature (KHGH, trung bình trượt…) phải tính bằng dữ liệu có trước ngày chốt.</p></div></div>
+    <div class="step"><div class="no">2</div><div class="body"><h3>Đủ nhiều lần cắt</h3><p>Ít nhất 6–8 lần, phủ ít nhất một mùa Tết, để một tuần bất thường không quyết định kết quả.</p></div></div>
+    <div class="step"><div class="no">3</div><div class="body"><h3>Giữ riêng một đoạn cuối</h3><p>13 tuần cuối có dữ liệu thật chỉ dùng một lần để kiểm tra cuối cùng, sau khi đã chọn xong mô hình.</p></div></div>
+  </div>
+
+  <div class="callout c-good"><b class="t">Nên làm</b>Mỗi lần chạy ghi ra một bảng có cùng cấu trúc: mô hình × nhóm chuỗi × nhóm tầm (1–4, 5–9, 10–13) × WAPE, Bias. Mọi so sánh trong nhóm dựa trên bảng này (<code>reports/tables/leaderboard_*.csv</code>).</div>
+</section>
+
+<!-- ===== 08-chay-thu.html ===== -->
+<section class="view" id="v-chay-thu" data-title="Chạy thử mốc so sánh" data-story="Kết quả backtest thật trên 291 mã chính và chuỗi tổng: theo mã sai khoảng 49%, theo tổng khoảng 16%." hidden>
+  <div class="vhead">
+    <div class="eyebrow">Trang 8 · Kết quả sơ bộ (chạy thật)</div>
+    <h2>Dự báo từng mã theo tuần sai khoảng 49%, dự báo tổng chỉ sai khoảng 16%</h2>
+    <p>Để có điểm xuất phát, nhóm đã chạy thử 9 mô hình đơn giản của statsforecast 2.1.1 trên dữ liệu thật: 291 mã chính (304 mã có ≥ 52 ngày giao, bỏ 13 mã lịch sử quá ngắn) và chuỗi tổng công ty. Mỗi chuỗi dự báo 13 tuần, 6 lần cắt.</p>
+  </div>
+
+  <div class="kpis">
+    <div><b>48,5%</b><span>WAPE tốt nhất theo mã (ADIDA / IMAPA)</span></div>
+    <div><b>60,1%</b><span>WAPE của Naive theo mã</span></div>
+    <div><b>16,4%</b><span>WAPE tốt nhất của chuỗi tổng (AutoTheta)</span></div>
+    <div><b>−13,9%</b><span>Bias của SeasonalNaive ở chuỗi tổng: Tết lệch ngày</span></div>
+  </div>
+
+  <div class="grid g2">
+    <div class="panel"><div class="eyebrow">291 mã chính, theo tuần</div><h3>WAPE theo mô hình</h3>
+      <div class="chart-box lg"><canvas id="chBoardItems" aria-label="WAPE theo mô hình, cấp mã hàng"></canvas></div></div>
+    <div class="panel"><div class="eyebrow">Tổng công ty, theo tuần</div><h3>WAPE theo mô hình</h3>
+      <div class="chart-box lg"><canvas id="chBoardTotal" aria-label="WAPE theo mô hình, chuỗi tổng"></canvas></div></div>
+  </div>
+
+  <h3 style="margin:34px 0 12px;font-size:22px">Chi tiết theo tầm dự báo</h3>
+  <div class="ctrl"><div class="chips" id="fLevel"></div></div>
+  <div class="tbl"><table id="tBoard"><thead><tr><th>Mô hình</th><th class="r">WAPE</th><th class="r">Bias</th><th class="r">Tuần 1–4</th><th class="r">Tuần 5–9</th><th class="r">Tuần 10–13</th></tr></thead><tbody></tbody></table></div>
+
+  <div class="grid g2" style="margin-top:20px">
+    <div class="panel"><div class="eyebrow">Mô hình thắng ở từng mã</div><h3>Không mô hình nào thắng áp đảo</h3>
+      <div class="chart-box sm"><canvas id="chWins" aria-label="Số mã mà mỗi mô hình thắng"></canvas></div>
+      <p class="cap">Naive thắng ở 52 mã, AutoETS và AutoTheta mỗi mô hình 45 mã. Đúng như BT-01: độ chính xác phụ thuộc vào từng chuỗi.</p></div>
+    <div class="panel"><div class="eyebrow">Ví dụ lần cắt 31/08/2026</div><h3>Tổng công ty: thực tế vs dự báo</h3>
+      <div class="chart-box sm"><canvas id="chExTotal" aria-label="Chuỗi tổng: thực tế và dự báo tại lần cắt cuối"></canvas></div>
+      <p class="cap">Triệu sản phẩm/tuần. AutoTheta cho đường phẳng, đúng mức trung bình; SeasonalNaive lặp lại năm trước nên dao động mạnh hơn.</p></div>
+  </div>
+
+  <h3 style="margin:34px 0 12px;font-size:22px">Đọc kết quả thế nào</h3>
+  <div class="steps">
+    <div class="step"><div class="no">1</div><div class="body"><h3>Cấp mã rất nhiễu</h3><p>Trung bình đơn giản (MA13) chỉ kém mô hình tốt nhất 0,7 điểm. Lịch sử của riêng một mã có ít thông tin. Muốn giảm mạnh phải thêm thông tin mới: KHGH đã biết cho các tuần tới, khách hàng, nhóm hàng (Track D).</p></div></div>
+    <div class="step"><div class="no">2</div><div class="body"><h3>Gộp lên thì dễ hơn nhiều</h3><p>WAPE tổng 16,4% so với 48,5% theo mã. Nên dự báo ở nhiều cấp rồi đối chiếu (Track F): cấp trên giữ tổng đúng, cấp dưới chia theo tỷ trọng.</p></div></div>
+    <div class="step"><div class="no">3</div><div class="body"><h3>Lặp lại năm trước là lựa chọn kém nhất</h3><p>SeasonalNaive đứng cuối ở cấp mã (70,3%) vì Tết dời ngày và mã thay đổi giữa các năm.</p></div></div>
+    <div class="step"><div class="no">4</div><div class="body"><h3>Mốc thật cần thắng vẫn chưa có</h3><p>Mốc "dùng KHGH làm dự báo" chưa tính được vì thiếu lịch sử phiên bản KHGH. Với tuần 1–4, mốc này có thể rất mạnh.</p></div></div>
+  </div>
+
+  <div class="callout c-warn"><b class="t">Giới hạn</b>Biến mục tiêu là số lượng KHGH (bản chụp 08/12/2026), không phải lượng thực xuất. Chưa có khoảng tin cậy ở cấp mã. Script: <code>backtest.py</code> (statsforecast 2.1.1, pandas 2.3.3, Python 3.12); sẽ đưa vào <code>src/evaluation/</code> ở Giai đoạn 3.</div>
+  <div class="callout c-good"><b class="t">Nên làm</b>Lấy <b>48,5% (cấp mã)</b> và <b>16,4% (cấp tổng)</b> làm mốc tạm. Mô hình mới phải thắng mốc này ít nhất 15% (tức dưới ~41% ở cấp mã) mới đáng đưa vào vận hành.</div>
+</section>
+
+<!-- ===== 09-dau-ra.html ===== -->
+<section class="view" id="v-dau-ra" data-title="Đầu ra" data-story="Bảng FactForecast với năm mức quantile, cách dashboard dùng nó và cách tính tồn an toàn." hidden>
+  <div class="vhead">
+    <div class="eyebrow">Trang 9 · Output</div>
+    <h2>Đầu ra là một dải dự báo P10–P90 cho mỗi mã, mỗi tuần</h2>
+    <p>Dự báo chỉ có một con số thì không biết nên trữ thêm bao nhiêu. Vì vậy mỗi dòng dự báo có 5 mức: P10, P25, P50, P75, P90. P50 dùng để lập kế hoạch, P90 dùng để tính tồn an toàn.</p>
+  </div>
+
+  <div class="chart-box lg"><canvas id="chBand" aria-label="Dự báo tổng công ty có khoảng tin cậy 80% so với thực tế"></canvas></div>
+  <p class="cap">Số thật: AutoTheta, ngày chốt 31/08/2026, khoảng 80%. Thực tế nằm trong khoảng ở 9/13 tuần (69%), thấp hơn mức 80% danh nghĩa, và phần lớn nằm phía trên P50. Khoảng tin cậy cần được hiệu chỉnh (Giai đoạn 6).</p>
+
+  <h3 style="margin:34px 0 12px;font-size:22px">Bảng đầu ra FactForecast</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Cột</th><th>Kiểu</th><th>Ý nghĩa</th></tr></thead>
+    <tbody>
+      <tr><td><code>run_date</code></td><td>date</td><td>Ngày chốt dự báo (thứ 2)</td></tr>
+      <tr><td><code>item_id</code></td><td>int</td><td>Khoá sang DimItem</td></tr>
+      <tr><td><code>customer_id</code></td><td>int</td><td>Khoá sang DimCustomer; −1 nếu dự báo ở cấp mã</td></tr>
+      <tr><td><code>week_start</code></td><td>date</td><td>Tuần được dự báo</td></tr>
+      <tr><td><code>horizon_week</code></td><td>int</td><td>1…13, tuần thứ mấy kể từ ngày chốt</td></tr>
+      <tr><td><code>p10, p25, p50, p75, p90</code></td><td>float</td><td>Số lượng ở từng mức quantile</td></tr>
+      <tr><td><code>segment</code></td><td>text</td><td>Đều / Biến động / Gián đoạn / Cục / Ngắn</td></tr>
+      <tr><td><code>model_name, model_version</code></td><td>text</td><td>Mô hình nào tạo ra dòng này, để truy vết</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3 style="margin:34px 0 12px;font-size:22px">Dashboard dùng đầu ra như thế nào</h3>
+  <div class="pipeline"><span>FactForecast</span><i>→</i><span>Nhu cầu 30/60/90N</span><i>→</i><span>Thiếu hụt & định mức</span><i>→</i><span>Cảnh báo Gấp / Cảnh báo / An toàn</span></div>
+  <div class="grid g2" style="margin-top:14px">
+    <div class="formula"><span class="lbl">Nhu cầu đề xuất</span>DemandQty_N = Σ max(KHGH đã chốt, P50 dự báo) trong N ngày<br><span class="muted">Tuần gần: KHGH thường đầy đủ hơn. Tuần xa: KHGH trống nên dự báo lấp vào.</span></div>
+    <div class="formula"><span class="lbl">Tồn an toàn</span>Tồn an toàn = P(mức phục vụ) − P50 trong lead time<br><span class="muted">Mức phục vụ 90% thì dùng P90. Ví dụ: nhóm A 95%, nhóm B/C 90%, do nghiệp vụ chọn.</span></div>
+  </div>
+  <p>Thêm một trang mới trên dashboard: <b>Dự báo vs KHGH vs Thực xuất</b> theo mã, để người dùng thấy khi nào nên tin dự báo và khi nào nên tin kế hoạch.</p>
+
+  <h3 style="margin:34px 0 12px;font-size:22px">Các sản phẩm bàn giao khác</h3>
+  <div class="grid g3">
+    <div class="panel"><div class="eyebrow">Tài liệu</div><h3>Model card</h3><p class="sub" style="margin:0"><code>docs/model_card.md</code>: mô hình nào cho nhóm nào, lỗi kỳ vọng theo tầm, giới hạn.</p></div>
+    <div class="panel"><div class="eyebrow">Bảng</div><h3>Leaderboard</h3><p class="sub" style="margin:0"><code>reports/tables/leaderboard_*.csv</code>: mô hình × nhóm × tầm × WAPE/Bias.</p></div>
+    <div class="panel"><div class="eyebrow">Mô phỏng</div><h3>Thiếu hàng ↔ tồn kho</h3><p class="sub" style="margin:0">Chạy lại 2025–2026 với định mức mới, so số lần thiếu hàng và tồn trung bình với cách hiện tại.</p></div>
+  </div>
+
+  <div class="callout c-good"><b class="t">Nên làm</b>Chốt cấu trúc FactForecast với người phụ trách Power BI sớm (Giai đoạn 3), để phía dashboard làm song song với phía mô hình.</div>
+</section>
+
+<!-- ===== 10-lo-trinh.html ===== -->
+<section class="view" id="v-lo-trinh" data-title="Bắt đầu build" data-story="Tám giai đoạn trong 12 tuần, cổng qua của từng giai đoạn, việc tuần đầu, rủi ro và câu hỏi cần chốt." hidden>
+  <div class="vhead">
+    <div class="eyebrow">Trang 10 · Lộ trình</div>
+    <h2>Tám giai đoạn trong khoảng 12 tuần, chưa qua cổng thì chưa đi tiếp</h2>
+    <p>Mỗi giai đoạn có đầu ra và điều kiện qua cổng. Bấm vào từng dòng để xem danh sách việc.</p>
+  </div>
+
+  <div class="pipeline"><span>G1 Dữ liệu</span><i>→</i><span>G2 EDA</span><i>→</i><span>G3 Mốc & backtest</span><i>→</i><span>G4 Mô hình</span><i>→</i><span>G5 Chọn & ghép</span><i>→</i><span>G6 Tồn an toàn</span><i>→</i><span>G7 Tích hợp</span><i>→</i><span>G8 Vận hành</span></div>
+
+  <div class="tbl" style="margin-top:14px"><table class="xt" id="tPhase"><thead><tr><th>GĐ</th><th>Tuần</th><th>Việc chính</th><th>Cổng qua</th></tr></thead><tbody></tbody></table></div>
+
+  <div class="callout c-warn"><b class="t">Lưu ý lịch</b>Tuần 6–7 (cuối 01, đầu 02/2027) trùng Tết Đinh Mùi (06/02/2027). Nên dồn việc cần trao đổi với FOMECO vào trước Tết, và dùng chính Tết 2027 làm bài kiểm tra thật cho mô hình.</div>
+
+  <h3 style="margin:34px 0 12px;font-size:22px">Tuần đầu tiên làm gì</h3>
+  <ol class="todo">
+    <li><span>Gửi danh sách dữ liệu cần thêm (trang 5) và 6 câu hỏi ở cuối trang này cho FOMECO.</span></li>
+    <li><span>Tạo môi trường: <code>python -m venv .venv</code>, <code>pip install -r requirements.txt statsforecast</code>. Dùng Python 3.12 (statsforecast chưa có bản cài sẵn cho Python 3.14 free-threaded).</span></li>
+    <li><span>Viết <code>src/data/load.py</code> từ đoạn code dưới; viết <code>src/data/validate.py</code>.</span></li>
+    <li><span>Đưa <code>backtest.py</code> đã chạy thử vào <code>src/evaluation/</code>, ghi kết quả mốc vào <code>reports/tables/leaderboard_baseline.csv</code>.</span></li>
+    <li><span>Bắt đầu lưu bản chụp KHGH mỗi thứ 2.</span></li>
+  </ol>
+
+  <div class="codewrap"><div class="codehd"><span>Python · đọc DeliveryPlan và gộp theo tuần</span><button type="button" class="cp">Sao chép</button></div><pre class="code">import pandas as pd
+
+COLS = {0: "delivery_date", 1: "customer_id", 2: "customer_code", 3: "customer_name",
+        4: "item_id", 5: "item_code", 6: "item_name", 10: "quantity",
+        11: "unit_price", 12: "amount", 13: "so_number", 17: "area"}
+
+# File không có dòng tiêu đề: đọc header=None rồi tự đặt tên cột
+dp = (pd.read_csv("../data/DeliveryPlan.csv", header=None, usecols=list(COLS), low_memory=False)
+        .rename(columns=COLS))
+dp["delivery_date"] = pd.to_datetime(dp["delivery_date"])
+
+# Chỉ giữ phần quá khứ (sau ngày chốt là kế hoạch tương lai)
+hist = dp[dp["delivery_date"] &lt; "2026-12-07"]
+
+# Gộp theo tuần (bắt đầu thứ 2) và theo mã -&gt; định dạng unique_id, ds, y
+weekly = (hist.groupby(["item_code", pd.Grouper(key="delivery_date", freq="W-MON", label="left", closed="left")])
+              ["quantity"].sum().reset_index()
+              .rename(columns={"item_code": "unique_id", "delivery_date": "ds", "quantity": "y"}))
+print(weekly.shape, weekly["ds"].min().date(), weekly["ds"].max().date())</pre></div>
+  <p class="cap">Đã chạy thử với pandas 2.2.3 từ thư mục repo: ra 42.397 dòng (mã × tuần), từ 01/01/2024 đến 30/11/2026. Định dạng <code>unique_id, ds, y</code> dùng được ngay với statsforecast.</p>
+
+  <h3 style="margin:34px 0 12px;font-size:22px">Gắn với cấu trúc repo</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Giai đoạn</th><th>Thư mục / file</th></tr></thead>
+    <tbody>
+      <tr><td>G1</td><td><code>src/data/</code>, <code>docs/data_dictionary.md</code>, <code>data/processed/</code> (không push)</td></tr>
+      <tr><td>G2</td><td><code>notebooks/01_eda_*</code>, <code>reports/figures/</code>, <code>reports/tables/series_segments.csv</code></td></tr>
+      <tr><td>G3</td><td><code>src/evaluation/</code>, <code>experiments/configs/baseline_*.yaml</code></td></tr>
+      <tr><td>G4</td><td><code>src/features/</code>, <code>src/models/</code>, <code>notebooks/02_*…04_*</code>, <code>experiments/runs/</code></td></tr>
+      <tr><td>G5–G6</td><td><code>docs/model_card.md</code>, <code>reports/tables/leaderboard_*.csv</code></td></tr>
+      <tr><td>G7–G8</td><td><code>src/pipeline/</code> (sẽ thêm), <code>tests/</code></td></tr>
+    </tbody>
+  </table></div>
+
+  <h3 style="margin:34px 0 12px;font-size:22px">Rủi ro</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Rủi ro</th><th>Ảnh hưởng</th><th>Cách xử lý</th></tr></thead>
+    <tbody>
+      <tr><td>Không lấy được phiếu xuất</td><td>Chỉ dự báo được "khách sẽ đặt"</td><td>Dùng KHGH, ghi rõ giới hạn; là ưu tiên số 1</td></tr>
+      <tr><td>Không có lịch sử KHGH</td><td>Backtest đẹp giả</td><td>Tự lưu bản chụp mỗi tuần từ bây giờ</td></tr>
+      <tr><td>Phụ thuộc Honda (37,9%)</td><td>Một quyết định của khách làm lệch tất cả</td><td>Tách chuỗi theo khách lớn, theo dõi Bias riêng</td></tr>
+      <tr><td>Đa số mã thưa / mới</td><td>Lỗi cao, chọn mô hình không ổn định</td><td>Chọn theo nhóm; dự báo cấp nhóm rồi chia xuống</td></tr>
+      <tr><td>Mô hình nền cần GPU</td><td>Chi phí vận hành</td><td>Track A/B/D chạy CPU; chỉ giữ Track C nếu thắng rõ</td></tr>
+      <tr><td>Bravo đổi cấu trúc dữ liệu</td><td>Pipeline gãy</td><td><code>validate.py</code> dừng sớm và báo lỗi rõ</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3 style="margin:34px 0 12px;font-size:22px">Sáu câu hỏi cần chốt với FOMECO</h3>
+  <ol class="todo">
+    <li><span>"Nhu cầu thật" là lượng xuất bán (chứng từ HD) hay KHGH sau lần sửa cuối?</span></li>
+    <li><span>Khách gửi KHGH theo chu kỳ nào, bao lâu thì chốt cứng? Bravo có lưu các phiên bản cũ không?</span></li>
+    <li><span>Ý nghĩa các cột 7, 8, 9, 14, 17 trong DeliveryPlan?</span></li>
+    <li><span>Lead time sản xuất thành phẩm và lead time mua vật tư là bao lâu?</span></li>
+    <li><span>Mức phục vụ mong muốn cho từng nhóm hàng / khách?</span></li>
+    <li><span>Ai dùng kết quả dự báo, ở đâu: dashboard, Excel, hay ghi ngược vào Bravo?</span></li>
+  </ol>
+
+  <div class="callout c-good"><b class="t">Tiêu chí thành công đề xuất</b>Trên khoảng 300 mã chính: WAPE theo tuần ở tầm 4–13 tuần thấp hơn mốc tốt nhất ít nhất 15%, |Bias| ≤ 5%, khoảng P10–P90 phủ 75–85% giá trị thật. Nhóm cần chốt lại con số này với FOMECO.</div>
+</section>
+
+<!-- ===== 99-tu-dien.html ===== -->
+<section class="view" id="v-tu-dien" data-title="Từ điển & tài liệu" data-story="Thuật ngữ dùng trong report và danh mục nguồn." hidden>
+  <div class="vhead">
+    <div class="eyebrow">Tra cứu</div>
+    <h2>Từ điển thuật ngữ</h2>
+    <p>Ở các trang khác, từ có gạch chân chấm là từ có trong từ điển: rê chuột (hoặc chạm) để xem nghĩa.</p>
+  </div>
+  <div class="ctrl"><div class="chips" id="gfilter"></div></div>
+  <div class="ctrl"><input type="search" id="gq" placeholder="Tìm thuật ngữ…" aria-label="Tìm thuật ngữ"></div>
+  <div class="gloss" id="gloss"></div>
+  <details style="margin-top:22px" open><summary>Nguồn trong project</summary>
+    <ol class="ref" style="margin-top:12px;overflow-wrap:anywhere;word-break:break-word">
+      <li><code>plan/plan.md</code>: kế hoạch end-to-end (bản gốc của report này).</li>
+      <li><code>docs/data_dictionary.md</code>: từ điển dữ liệu 3 bảng (bản nháp, tên cột suy đoán).</li>
+      <li><code>../data/DeliveryPlan.csv</code>, <code>DimItem.csv</code>, <code>DimCustomer.csv</code>: export BravoDW 08/12/2026.</li>
+      <li><code>../bt01_benchmark_charts_results/report_final_vi.html</code>: benchmark BT-01, 14 mô hình trên 28 chuỗi.</li>
+      <li><code>../SmartLogistic_DuBao_Auto_GiaiThich.html</code> và <code>../auto_forecast_demo.py</code>: research Dự báo AUTO.</li>
+      <li><code>../relevant asset/Mô tả DASHBOARD FOMECO.docx</code>: công thức các chỉ số tồn kho, thiếu hụt.</li>
+    </ol>
+  </details>
+  <details style="margin-top:12px"><summary>Tài liệu tham khảo</summary>
+    <ol class="ref" style="margin-top:12px">
+      <li>Syntetos, A. A., Boylan, J. E. (2005). The accuracy of intermittent demand estimates. <i>International Journal of Forecasting</i> 21(2). <a href="https://doi.org/10.1016/j.ijforecast.2004.10.001">doi</a></li>
+      <li>Croston, J. D. (1972). Forecasting and stock control for intermittent demands. <i>Operational Research Quarterly</i> 23(3).</li>
+      <li>Hyndman, R. J., Athanasopoulos, G. (2021). <i>Forecasting: Principles and Practice</i>, 3rd ed. <a href="https://otexts.com/fpp3/">otexts.com/fpp3</a></li>
+      <li>Nixtla. statsforecast (bản 2.1.1 dùng trong report). <a href="https://github.com/Nixtla/statsforecast">github.com/Nixtla/statsforecast</a></li>
+      <li>Wickramasuriya, S. L., Athanasopoulos, G., Hyndman, R. J. (2019). Optimal forecast reconciliation for hierarchical and grouped time series (MinT). <i>JASA</i> 114(526).</li>
+    </ol>
+  </details>
+</section>
+</main>
+<footer><div class="wrap">Tổng hợp từ: plan/plan.md, docs/data_dictionary.md, ../data/*.csv (export BravoDW 08/12/2026), báo cáo BT-01 (bt01_benchmark_charts_results/report_final_vi.html), bản research Dự báo AUTO (SmartLogistic_DuBao_Auto_GiaiThich.html, auto_forecast_demo.py), Mô tả DASHBOARD FOMECO.docx. Số liệu trong report tính thật từ dữ liệu; biến mục tiêu tạm thời là số lượng KHGH (chưa phải lượng thực xuất).</div></footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script>
+/* ===== DỮ LIỆU CỦA REPORT (data.js): DATA, GLOSS, GROUPS, BUILD ===== */
+// Số liệu thật tính từ ../data/*.csv (export BravoDW 08/12/2026) bằng analysis.py, backtest.py, interval.py (statsforecast 2.1.1).
+const DATA = {"vis":{"labels":["2026-12-07","2026-12-14","2026-12-21","2026-12-28","2027-01-04","2027-01-25","2027-02-01","2027-03-01","2027-03-29"],"qty":[2.801,2.091,2.038,1.743,0.562,0.003,0.26,0.437,0.402],"avg2026":2.854,"pct":[98.2,73.3,71.4,61.1,19.7,0.1,9.1,15.3,14.1]},"monthly":{"labels":["2024-01","2024-02","2024-03","2024-04","2024-05","2024-06","2024-07","2024-08","2024-09","2024-10","2024-11","2024-12","2025-01","2025-02","2025-03","2025-04","2025-05","2025-06","2025-07","2025-08","2025-09","2025-10","2025-11","2025-12","2026-01","2026-02","2026-03","2026-04","2026-05","2026-06","2026-07","2026-08","2026-09","2026-10","2026-11","2026-12","2027-01","2027-02","2027-03","2027-04"],"qty":[10.214,6.204,9.041,9.362,8.881,9.647,11.04,10.321,8.68,11.314,11.081,11.938,9.825,10.411,9.847,9.851,10.326,10.233,10.765,10.193,9.359,11.207,11.285,12.299,12.797,8.961,12.672,11.531,13.406,12.084,12.192,10.103,11.536,14.299,13.087,11.078,0.566,0.26,0.437,0.402]},"cust":{"labels":["Honda VN","Techno Associe","Geo-Gear","Yamaha Motor","Brothers Techno","VinFast","303 khách còn lại"],"share":[37.9,9.5,3.7,3.7,3.5,2.9,38.7]},"dow":[42342,42112,41885,41653,41480,10554,359],"pareto":{"n":[10,25,50,100,200,300,500,1000,1500,2338],"share":[31,49.1,63.3,78.2,90,94.7,98.1,99.9,100,100],"items":2338},"days":{"labels":["1","2–3","4–10","11–52","53–200",">200"],"n":[822,368,379,470,163,138]},"seg":{"cls":["smooth","erratic","intermittent","lumpy","short"],"n":[112,19,744,384,1076],"qty_share":[51.1,2.3,37.9,8,0.7]},"tet":{"2025":[103.2,102.5,103.4,102.3,0,111.5,99.8,106.6,80.7],"2026":[104.4,109.5,118,105,0,100.1,111,85.9,97.1],"labels":["-4","-3","-2","-1","+0","+1","+2","+3","+4"]},"example":{"labels":["2024-01-01","2024-01-08","2024-01-15","2024-01-22","2024-01-29","2024-02-05","2024-02-12","2024-02-19","2024-02-26","2024-03-04","2024-03-11","2024-03-18","2024-03-25","2024-04-01","2024-04-08","2024-04-15","2024-04-22","2024-04-29","2024-05-06","2024-05-13","2024-05-20","2024-05-27","2024-06-03","2024-06-10","2024-06-17","2024-06-24","2024-07-01","2024-07-08","2024-07-15","2024-07-22","2024-07-29","2024-08-05","2024-08-12","2024-08-19","2024-08-26","2024-09-02","2024-09-09","2024-09-16","2024-09-23","2024-09-30","2024-10-07","2024-10-14","2024-10-21","2024-10-28","2024-11-04","2024-11-11","2024-11-18","2024-11-25","2024-12-02","2024-12-09","2024-12-16","2024-12-23","2024-12-30","2025-01-06","2025-01-13","2025-01-20","2025-01-27","2025-02-03","2025-02-10","2025-02-17","2025-02-24","2025-03-03","2025-03-10","2025-03-17","2025-03-24","2025-03-31","2025-04-07","2025-04-14","2025-04-21","2025-04-28","2025-05-05","2025-05-12","2025-05-19","2025-05-26","2025-06-02","2025-06-09","2025-06-16","2025-06-23","2025-06-30","2025-07-07","2025-07-14","2025-07-21","2025-07-28","2025-08-04","2025-08-11","2025-08-18","2025-08-25","2025-09-01","2025-09-08","2025-09-15","2025-09-22","2025-09-29","2025-10-06","2025-10-13","2025-10-20","2025-10-27","2025-11-03","2025-11-10","2025-11-17","2025-11-24","2025-12-01","2025-12-08","2025-12-15","2025-12-22","2025-12-29","2026-01-05","2026-01-12","2026-01-19","2026-01-26","2026-02-02","2026-02-09","2026-02-16","2026-02-23","2026-03-02","2026-03-09","2026-03-16","2026-03-23","2026-03-30","2026-04-06","2026-04-13","2026-04-20","2026-04-27","2026-05-04","2026-05-11","2026-05-18","2026-05-25","2026-06-01","2026-06-08","2026-06-15","2026-06-22","2026-06-29","2026-07-06","2026-07-13","2026-07-20","2026-07-27","2026-08-03","2026-08-10","2026-08-17","2026-08-24","2026-08-31","2026-09-07","2026-09-14","2026-09-21","2026-09-28","2026-10-05","2026-10-12","2026-10-19","2026-10-26","2026-11-02","2026-11-09","2026-11-16","2026-11-23","2026-11-30"],"qty":[139.5,149.6,134.4,124,120.6,66.4,0,108.6,132,147.3,168.1,157.4,105.5,126.9,115.9,130.5,94.4,63.2,88.8,99.6,101.3,132.8,174.8,201,204.8,165.1,192,189.4,148.2,195.2,172.9,148,165.5,157.6,108.1,107.1,127.3,153.7,122.5,178.1,142.5,150.4,200.1,167.8,191.9,205.2,226.6,204.5,203.2,188.8,193.6,189.2,197.3,190.6,178.3,193.6,0,166.1,184.6,148,164.7,163.3,185.6,168.2,160,154.4,148,175.2,193.6,109.4,146.4,149,158.8,147.2,163.2,157.6,167.3,175.4,196,196.1,157.3,144.8,148.8,156.8,171.8,143.3,151,84.2,143.2,136.8,113.4,161.6,154.4,174.4,138.4,149.2,226.4,283.2,359.3,344.2,240.4,272.2,286.4,288,250.5,323.3,356.8,312.4,393.6,275.6,268.8,0,299.6,276,241.5,234.6,262.4,261.9,263.2,246.4,181.9,81.2,243.3,213.3,195.2,194.2,226.5,217.7,240.2,256,206.7,235.4,215.3,226.3,178.8,225.3,218.8,232.7,214.4,53.7,270.7,219.8,176.5,236,170.8,214.2,110.6,86.2,134.5,240.8,191.3,128.8,36.4],"name":"90302-K29-V801"},"bt":{"items":[{"model":"ADIDA","WAPE":48.5,"Bias":-1.9,"WAPE_1-4":47.1,"WAPE_5-9":48,"WAPE_10-13":50.5},{"model":"IMAPA","WAPE":48.5,"Bias":-1.9,"WAPE_1-4":47,"WAPE_5-9":47.9,"WAPE_10-13":50.6},{"model":"AutoTheta","WAPE":48.9,"Bias":1,"WAPE_1-4":47.6,"WAPE_5-9":47.8,"WAPE_10-13":51.8},{"model":"MA13","WAPE":49.2,"Bias":-4,"WAPE_1-4":47.7,"WAPE_5-9":49.6,"WAPE_10-13":50.4},{"model":"AutoETS","WAPE":49.3,"Bias":-0.2,"WAPE_1-4":48,"WAPE_5-9":48.4,"WAPE_10-13":51.9},{"model":"MA4","WAPE":50.2,"Bias":-2.2,"WAPE_1-4":48.1,"WAPE_5-9":49.1,"WAPE_10-13":53.6},{"model":"Naive","WAPE":60.1,"Bias":-3,"WAPE_1-4":58.7,"WAPE_5-9":57.4,"WAPE_10-13":64.9},{"model":"CrostonOptimized","WAPE":64.1,"Bias":13.7,"WAPE_1-4":62.7,"WAPE_5-9":63.2,"WAPE_10-13":66.6},{"model":"SeasonalNaive","WAPE":70.3,"Bias":-1.4,"WAPE_1-4":72.4,"WAPE_5-9":68.9,"WAPE_10-13":70}],"total":[{"model":"AutoTheta","WAPE":16.4,"Bias":-1.9,"WAPE_1-4":16.6,"WAPE_5-9":15.3,"WAPE_10-13":17.6},{"model":"AutoETS","WAPE":16.7,"Bias":-4.7,"WAPE_1-4":16.6,"WAPE_5-9":15.3,"WAPE_10-13":18.6},{"model":"ADIDA","WAPE":16.7,"Bias":-4.8,"WAPE_1-4":16.8,"WAPE_5-9":15.5,"WAPE_10-13":18.2},{"model":"IMAPA","WAPE":16.7,"Bias":-4.8,"WAPE_1-4":16.8,"WAPE_5-9":15.5,"WAPE_10-13":18.2},{"model":"MA13","WAPE":16.9,"Bias":-5.2,"WAPE_1-4":16.4,"WAPE_5-9":15.6,"WAPE_10-13":18.8},{"model":"CrostonOptimized","WAPE":17.1,"Bias":-4.3,"WAPE_1-4":17,"WAPE_5-9":15.9,"WAPE_10-13":18.7},{"model":"MA4","WAPE":19.1,"Bias":-3.6,"WAPE_1-4":19.2,"WAPE_5-9":17.8,"WAPE_10-13":20.7},{"model":"SeasonalNaive","WAPE":22.2,"Bias":-13.9,"WAPE_1-4":25.6,"WAPE_5-9":19.2,"WAPE_10-13":22.6},{"model":"Naive","WAPE":24.3,"Bias":-5.4,"WAPE_1-4":24,"WAPE_5-9":22.3,"WAPE_10-13":27.1}],"wins":{"Naive":52,"AutoETS":45,"AutoTheta":45,"MA4":39,"CrostonOptimized":32,"ADIDA":26,"MA13":24,"SeasonalNaive":24,"IMAPA":4},"cutoffs":["2025-11-24","2026-01-19","2026-03-16","2026-05-11","2026-07-06","2026-08-31"],"exTotal":{"ds":["2026-09-07","2026-09-14","2026-09-21","2026-09-28","2026-10-05","2026-10-12","2026-10-19","2026-10-26","2026-11-02","2026-11-09","2026-11-16","2026-11-23","2026-11-30"],"y":[2.581,2.57,2.971,3.711,2.965,3.058,2.978,3.659,3.351,3.474,2.874,2.588,3.206],"SeasonalNaive":[2.681,1.92,2.118,2.561,2.464,2.368,2.7,2.234,2.631,2.346,2.987,3.066,3.158],"AutoETS":[2.627,2.628,2.629,2.63,2.631,2.632,2.633,2.634,2.635,2.635,2.636,2.637,2.638],"AutoTheta":[2.598,2.603,2.607,2.612,2.617,2.621,2.626,2.631,2.635,2.64,2.645,2.65,2.654],"cutoff":"2026-08-31"}},"iv":{"hist_ds":["2026-03-09","2026-03-16","2026-03-23","2026-03-30","2026-04-06","2026-04-13","2026-04-20","2026-04-27","2026-05-04","2026-05-11","2026-05-18","2026-05-25","2026-06-01","2026-06-08","2026-06-15","2026-06-22","2026-06-29","2026-07-06","2026-07-13","2026-07-20","2026-07-27","2026-08-03","2026-08-10","2026-08-17","2026-08-24","2026-08-31"],"hist_y":[2.379,2.689,2.638,3.973,2.746,2.326,2.538,1.844,3.349,2.992,3.065,3.996,2.316,2.449,2.545,2.788,3.593,2.671,2.584,2.683,2.834,2.849,1.877,2.342,2.81,1.382],"ds":["2026-09-07","2026-09-14","2026-09-21","2026-09-28","2026-10-05","2026-10-12","2026-10-19","2026-10-26","2026-11-02","2026-11-09","2026-11-16","2026-11-23","2026-11-30"],"p50":[2.598,2.603,2.607,2.612,2.617,2.621,2.626,2.631,2.635,2.64,2.645,2.65,2.654],"lo":[1.894,1.943,1.876,1.851,1.946,1.925,1.828,1.877,1.781,1.84,1.889,1.85,1.91],"hi":[3.325,3.246,3.308,3.335,3.139,3.274,3.456,3.372,3.292,3.376,3.445,3.399,3.364],"y":[2.581,2.57,2.971,3.711,2.965,3.058,2.978,3.659,3.351,3.474,2.874,2.588,3.206],"coverage":9}};
+
+DATA.cols = [
+  [0, "delivery_date", "thoi-gian", "Ngày giao theo kế hoạch. 02/01/2024 → 01/04/2027, 953 ngày khác nhau.", "Trục thời gian của chuỗi. Gộp về tuần bắt đầu thứ 2."],
+  [1, "customer_id", "khoa", "203961, 2616681…", "Khoá sang DimCustomer cột 0."],
+  [2, "customer_code", "khoa", "KH00207, KH00002…", "309 khách."],
+  [3, "customer_name", "mo-ta", "CÔNG TY HONDA VIỆT NAM…", "Dùng để tách chuỗi theo khách lớn."],
+  [4, "item_id", "khoa", "607521…", "Khoá sang DimItem cột 0, khớp 100%."],
+  [5, "item_code", "khoa", "1.4.02.0012…", "2.340 mã. Là unique_id của chuỗi."],
+  [6, "item_name", "mo-ta", "Vòng cách phuốc dưới…", "Tên mã hàng, thường kèm mã linh kiện của khách."],
+  [7, "❓ mã model", "can-hoi", "06AF, 06DCC (27% trống)", "Có thể là mã model xe của khách. Nếu đúng thì nhóm mã theo model được."],
+  [8, "❓ mã phụ", "can-hoi", "9204, V2AF06 (20% trống)", "Chưa rõ ý nghĩa."],
+  [9, "❓ luôn = 0", "can-hoi", "0", "Có thể là số lượng đã giao chưa được điền."],
+  [10, "quantity", "muc-tieu", "Trung vị 600, lớn nhất 380.000", "Biến mục tiêu tạm thời."],
+  [11, "unit_price", "mo-ta", "Trung vị 7.561", "Feature giá; dùng tính giá trị thiếu hụt."],
+  [12, "amount", "mo-ta", "= quantity × unit_price", "Đúng ở 99,99% số dòng."],
+  [13, "so_number", "khoa", "10514233SO… (9.348 đơn)", "Số đơn bán. Một ngày có thể có nhiều đơn."],
+  [14, "❓ customer_po", "can-hoi", "86% trống", "Có thể là số PO của khách."],
+  [15, "(gần như trống)", "bo", "", "Bỏ."],
+  [16, "(trống)", "bo", "", "Bỏ."],
+  [17, "❓ khu vực", "can-hoi", "VP 128.319 · HN 35.661 · OTO 375 · trống 56.030", "Có thể là khu vực hoặc bộ phận bán."],
+  [18, "snapshot_ts", "bo", "2026-12-08 16:00", "Thời điểm export."],
+];
+DATA.need = [
+  ["1", "cao", "Phiếu xuất kho thực tế", "FactInventoryIssue", "Biến mục tiêu thật; đo KHGH lệch thực tế bao nhiêu.", "Ngày, mã, kho, khách, số lượng, loại chứng từ (HD = xuất bán)."],
+  ["2", "cao", "Lịch sử phiên bản KHGH", "FactDeliveryPlan (bản lưu)", "Backtest không nhìn trộm; dùng KHGH làm feature.", "Mỗi lần khách gửi/sửa: ngày tạo, ngày sửa, phiên bản, số lượng."],
+  ["3", "cao", "Header + nghĩa các cột", "IT Bravo", "Tránh đọc sai cột.", "Tên cột cho cả 3 file; nghĩa cột 7, 8, 9, 14, 17."],
+  ["4", "vua", "Tồn kho & nhập kho", "FactInventoryReceipt, FactOpenInventory, DimWarehouse", "Mô phỏng thiếu hàng ↔ tồn kho ở Giai đoạn 6.", "Tồn đầu năm, phiếu nhập, danh mục kho."],
+  ["5", "vua", "Định mức & phân loại", "DimMinStock, DimInventoryCategory, FactInventoryLevel", "So với cách tính định mức hiện tại; phân nhóm ABC/XYZ/FSN.", "AsOfDate, DemandQty_30/60/90, RequiredQty, ABC, XYZ, FSN, mức tối đa."],
+  ["6", "thap", "BOM & đơn mua", "BOM, FactPurchase", "Giai đoạn mở rộng: từ dự báo thành phẩm ra nhu cầu vật tư.", "Định mức vật tư mỗi thành phẩm, lead time nhà cung cấp."],
+  ["7", "tu-lam", "Lịch Việt Nam & lịch khách", "Nhóm tự lập", "Feature Tết, lễ, ngày làm bù.", "Tết: 10/02/2024, 29/01/2025, 17/02/2026, 06/02/2027; lịch nghỉ của Honda, Yamaha nếu có."],
+];
+DATA.tracks = [
+  ["A", "thong-ke", "AutoETS, AutoTheta, AutoARIMA, MSTL", "statsforecast", "Nên dùng", "Mở rộng từ auto_forecast_demo.py sang dữ liệu tuần. Chạy CPU, vài chục giây cho 300 mã. AutoTheta đứng đầu chuỗi tổng (16,4%)."],
+  ["B", "thong-ke", "ADIDA, IMAPA, TSB, Croston", "statsforecast", "Nên dùng", "Cho nhóm gián đoạn và cục (1.128 mã, 45,9% sản lượng). ADIDA/IMAPA đứng đầu ở cấp mã trong lần chạy thử (48,5%)."],
+  ["C", "nen", "timesfm-3, chronos-2", "timesfm, chronos-forecasting", "Cân nhắc", "Hai mô hình nền tốt nhất ở BT-01. Cần GPU. Hữu ích cho mã có lịch sử ngắn. Thử độ dài context 512 và 1024."],
+  ["D", "ml", "LightGBM / CatBoost toàn cục", "mlforecast", "Nên dùng", "Giả thuyết chính: thêm KHGH đã biết cho các tuần tới, lịch Tết, nhóm hàng, khách hàng, giá. BT-01 chỉ thử GBDT không có biến ngoại sinh."],
+  ["E", "ml", "AutoGluon-TimeSeries", "autogluon", "Cân nhắc", "Mốc đối chứng 'một lệnh fit()': nếu các track tự làm không thắng được thì dùng luôn AutoGluon."],
+  ["F", "phan-cap", "Bottom-up, MinT", "hierarchicalforecast", "Nên dùng", "Đối chiếu mã → nhóm → tổng. Cấp tổng sai 16% so với 49% ở cấp mã, nên đối chiếu giúp giữ tổng đúng."],
+];
+DATA.phases = [
+  ["G1", "1–2", "Thu thập dữ liệu, hợp đồng dữ liệu, load.py, validate.py", "Có biến mục tiêu được thống nhất", "Gửi yêu cầu dữ liệu · lập lịch Tết/lễ · đọc CSV có tên cột · kiểm tra schema, khoá, số âm, trùng · lưu parquet vào data/processed/."],
+  ["G2", "2–3", "EDA, phân nhóm ADI/CV², so KHGH với thực xuất", "Chốt phạm vi mã và danh sách nhóm", "Gộp theo tuần ở 4 cấp · xu hướng, mùa vụ, Tết · reports/tables/series_segments.csv · báo cáo EDA ngắn."],
+  ["G3", "3–4", "Khung backtest, các mốc so sánh, bảng leaderboard", "Chạy lại bằng một lệnh ra cùng kết quả", "Walk-forward ≥ 8 lần cắt, h = 13 · WAPE, Bias, MASE, RMSE, pinball · mốc Naive, SeasonalNaive, MA, KHGH-as-forecast."],
+  ["G4", "4–8", "Track A–F chạy song song", "Có track thắng mốc KHGH trên 300 mã chính ở tầm 5–13 tuần", "Mỗi lần chạy có config YAML · ablation feature cho Track D · leaderboard round 1."],
+  ["G5", "8–9", "Chọn mô hình theo nhóm, ghép, đối chiếu phân cấp", "Thắng trên đoạn giữ riêng 13 tuần cuối", "Ghép top 2–3 chỉ khi tốt hơn mô hình đơn · docs/model_card.md."],
+  ["G6", "9–10", "Hiệu chỉnh khoảng tin cậy, tính tồn an toàn", "Có bảng so sánh thiếu hàng ↔ tồn kho", "Conformal prediction trên phần dư backtest · mô phỏng ngược 2025–2026."],
+  ["G7", "10–12", "FactForecast, pipeline hằng tuần, trang dashboard", "Bản demo trên Power BI", "src/pipeline/run_weekly.py · DemandQty_N = max(KHGH, P50) · trang Dự báo vs KHGH vs Thực xuất."],
+  ["G8", "12+", "Chạy tự động, giám sát, mở rộng sang vật tư", "Chạy ổn 4 tuần liền", "Cảnh báo khi WAPE tăng > 30% so với backtest · lưu phiên bản mô hình · BOM cho vật tư."],
+];
+
+const GLOSS = [
+  ["co", "Time series", "Chuỗi thời gian", "Dãy số đo theo thời gian đều nhau, ví dụ sản lượng mỗi tuần."],
+  ["co", "KHGH", "Kế hoạch giao hàng", "Lịch khách báo trước: ngày nào cần bao nhiêu sản phẩm (bảng DeliveryPlan)."],
+  ["co", "Horizon", "Tầm dự báo", "Dự báo xa bao nhiêu bước; ở đây 13 tuần."],
+  ["co", "unique_id", "Mã chuỗi", "Tên của một chuỗi, ví dụ một mã hàng; cùng với ds (thời điểm) và y (giá trị) tạo thành định dạng chuẩn."],
+  ["co", "Baseline", "Mốc so sánh", "Mô hình rất đơn giản; mô hình mới phải thắng nó mới có giá trị."],
+  ["co", "SKU", "Stock Keeping Unit", "Một mã hàng trong kho."],
+  ["du-lieu", "BravoDW", "Kho dữ liệu Bravo", "Cơ sở dữ liệu SQL Server mà dashboard FOMECO lấy số."],
+  ["du-lieu", "Snapshot", "Bản chụp", "Trạng thái dữ liệu tại một thời điểm; KHGH hiện có là bản chụp 08/12/2026."],
+  ["du-lieu", "Data leakage", "Rò rỉ dữ liệu", "Mô hình vô tình được dùng thông tin chưa có tại thời điểm dự báo, làm kết quả đẹp giả."],
+  ["du-lieu", "Feature", "Biến đầu vào", "Thông tin đưa vào mô hình ngoài lịch sử chuỗi, ví dụ tuần Tết, KHGH đã biết."],
+  ["du-lieu", "Exogenous", "Biến ngoại sinh", "Biến đến từ bên ngoài chuỗi đang dự báo, ví dụ lịch lễ, kế hoạch của khách."],
+  ["du-lieu", "ADI", "Average Demand Interval", "Trung bình bao nhiêu tuần mới có một tuần giao hàng; lớn hơn 1,32 là gián đoạn."],
+  ["du-lieu", "CV²", "Bình phương hệ số biến thiên", "Đo lượng mỗi lần giao khác nhau nhiều hay ít; lớn hơn 0,49 là biến động."],
+  ["du-lieu", "Intermittent", "Nhu cầu gián đoạn", "Chuỗi có nhiều tuần bằng 0 xen giữa các tuần có giao hàng."],
+  ["du-lieu", "Pareto", "Nguyên tắc 80/20", "Phần nhỏ số mã chiếm phần lớn sản lượng."],
+  ["mo-hinh", "Naive", "Mô hình ngây thơ", "Dự báo tuần tới bằng đúng tuần vừa rồi."],
+  ["mo-hinh", "SeasonalNaive", "Lặp lại mùa trước", "Dự báo bằng cùng tuần năm trước."],
+  ["mo-hinh", "AutoETS", "Exponential smoothing tự động", "Làm trơn mũ, tự chọn dạng xu hướng và mùa vụ."],
+  ["mo-hinh", "AutoTheta", "Phương pháp Theta tự động", "Tách xu hướng dài hạn và biến động ngắn hạn rồi ghép lại."],
+  ["mo-hinh", "AutoARIMA", "ARIMA tự chọn bậc", "Mô hình tự hồi quy, tự chọn bậc (p, d, q)."],
+  ["mo-hinh", "Croston", "Phương pháp Croston", "Dự báo riêng lượng mỗi lần giao và khoảng cách giữa các lần giao."],
+  ["mo-hinh", "ADIDA", "Gộp rồi tách", "Gộp chuỗi thưa thành khối lớn hơn để dự báo, rồi chia lại."],
+  ["mo-hinh", "IMAPA", "ADIDA nhiều mức gộp", "Làm ADIDA ở nhiều mức gộp rồi lấy trung bình."],
+  ["mo-hinh", "TSB", "Teunter–Syntetos–Babai", "Biến thể Croston, cập nhật xác suất có giao hàng mỗi kỳ, xử lý tốt mã sắp ngừng."],
+  ["mo-hinh", "LightGBM", "Gradient boosting", "Mô hình cây học từ bảng feature; dùng một mô hình cho mọi mã."],
+  ["mo-hinh", "Foundation model", "Mô hình nền", "Mô hình đã huấn luyện sẵn trên rất nhiều chuỗi, dự báo được ngay không cần huấn luyện lại."],
+  ["mo-hinh", "Zero-shot", "Không cần huấn luyện", "Dùng mô hình nền dự báo trực tiếp trên dữ liệu mới."],
+  ["mo-hinh", "Ensemble", "Ghép mô hình", "Lấy trung bình dự báo của vài mô hình tốt."],
+  ["mo-hinh", "Reconciliation", "Đối chiếu phân cấp", "Chỉnh dự báo các cấp (mã, nhóm, tổng) sao cho cộng lại khớp nhau."],
+  ["do", "Backtest", "Kiểm tra trên quá khứ", "Giả vờ đứng ở một ngày trong quá khứ, dự báo, rồi so với thực tế."],
+  ["do", "Cutoff", "Ngày cắt / ngày chốt", "Mốc thời gian mà mô hình chỉ được thấy dữ liệu trước đó."],
+  ["do", "WAPE", "Weighted Absolute Percentage Error", "Tổng sai số tuyệt đối chia tổng thực tế; chỉ số chính."],
+  ["do", "Bias", "Độ lệch", "Dự báo cao hay thấp có hệ thống so với thực tế."],
+  ["do", "MASE", "Mean Absolute Scaled Error", "Sai số chia cho sai số của Naive; nhỏ hơn 1 là tốt hơn Naive."],
+  ["do", "RMSE", "Root Mean Squared Error", "Căn trung bình bình phương sai số; phạt nặng sai số lớn."],
+  ["do", "Pinball loss", "Hàm mất mát quantile", "Đo chất lượng của một mức quantile như P90."],
+  ["do", "Quantile", "Phân vị", "P90 là mức mà 90% khả năng thực tế thấp hơn."],
+  ["do", "Coverage", "Độ phủ", "Tỷ lệ giá trị thật nằm trong khoảng dự báo."],
+  ["do", "Conformal prediction", "Hiệu chỉnh khoảng", "Nới hoặc thu khoảng dự báo dựa trên sai số backtest để độ phủ đúng mức."],
+  ["do", "Safety stock", "Tồn an toàn", "Lượng trữ thêm để không thiếu hàng khi nhu cầu cao hơn dự báo."],
+  ["do", "Lead time", "Thời gian chờ", "Từ lúc đặt sản xuất hoặc mua đến lúc có hàng."],
+];
+const GROUPS = [["all", "Tất cả"], ["co", "Cơ bản"], ["du-lieu", "Dữ liệu"], ["mo-hinh", "Mô hình"], ["do", "Đo lường"]];
+
+const vn = s => s.split("-").reverse().slice(0, 2).join("/");
+const barH = (R, id, board, best) => R.mk(id, {type: "bar",
+  data: {labels: board.map(r => r.model), datasets: [{data: board.map(r => r.WAPE), backgroundColor: board.map((r, i) => i === 0 ? R.C.teal : R.C.soft), borderRadius: 6}]},
+  options: {indexAxis: "y", plugins: {legend: {display: false}, tooltip: {callbacks: {label: c => "WAPE " + R.fmt(c.raw, 1) + "% · Bias " + R.fmt(board[c.dataIndex].Bias, 1) + "%"}}},
+    scales: {x: {beginAtZero: true, ticks: {callback: v => v + "%"}}, y: {grid: {display: false}}}}});
+
+const BUILD = {
+  front(R) {
+    const v = DATA.vis;
+    R.mk("chFront", {type: "bar", data: {labels: v.labels.map(vn), datasets: [{data: v.pct, backgroundColor: v.pct.map(p => p > 50 ? R.C.blue : R.C.amber), borderRadius: 6}]},
+      options: {plugins: {legend: {display: false}, tooltip: {callbacks: {label: c => R.fmt(c.raw, 1) + "% so với tuần trung bình"}}}, scales: {x: {grid: {display: false}}, y: {beginAtZero: true, max: 110, ticks: {callback: v => v + "%"}}}}});
+  },
+  "bai-toan"(R) {
+    const v = DATA.vis;
+    R.mk("chVis", {type: "bar", data: {labels: v.labels.map(vn), datasets: [
+      {type: "line", label: "Trung bình tuần 2026", data: v.labels.map(() => v.avg2026), borderColor: R.C.ink, borderDash: [6, 4], pointRadius: 0},
+      {label: "KHGH đã biết (triệu)", data: v.qty, backgroundColor: v.pct.map(p => p > 50 ? R.C.blue : R.C.amber), borderRadius: 6}]},
+      options: {scales: {x: {grid: {display: false}}, y: {beginAtZero: true, ticks: {callback: v => R.fmt(v, 1)}}}}});
+  },
+  "du-lieu"(R) {
+    const m = DATA.monthly;
+    R.mk("chMonthly", {type: "bar", data: {labels: m.labels.map(l => l.slice(5) + "/" + l.slice(2, 4)), datasets: [{data: m.qty, backgroundColor: m.labels.map(l => l >= "2027" ? R.C.soft : R.C.blue), borderRadius: 4}]},
+      options: {plugins: {legend: {display: false}, tooltip: {callbacks: {label: c => R.fmt(c.raw, 2) + " triệu"}}}, scales: {x: {grid: {display: false}}, y: {beginAtZero: true}}}});
+    const c = DATA.cust;
+    R.mk("chCust", {type: "doughnut", data: {labels: c.labels, datasets: [{data: c.share, backgroundColor: [R.C.amber, R.C.blue, R.C.teal, R.C.violet, R.C.red, R.C.good, R.C.soft]}]},
+      options: {plugins: {legend: {position: "right"}, tooltip: {callbacks: {label: x => x.label + ": " + R.fmt(x.raw, 1) + "%"}}}}});
+    R.mk("chDow", {type: "bar", data: {labels: ["T2", "T3", "T4", "T5", "T6", "T7", "CN"], datasets: [{data: DATA.dow, backgroundColor: DATA.dow.map((d, i) => i < 5 ? R.C.blue : R.C.amber), borderRadius: 6}]},
+      options: {plugins: {legend: {display: false}}, scales: {x: {grid: {display: false}}, y: {beginAtZero: true, ticks: {callback: v => R.fmt(v)}}}}});
+    const tb = R.$id("tCols").querySelector("tbody");
+    const lab = {"thoi-gian": "Thời gian", khoa: "Khoá", "mo-ta": "Mô tả", "muc-tieu": "Mục tiêu", "can-hoi": "Cần hỏi", bo: "Bỏ"};
+    R.chips("fCols", [["all", "Tất cả"], ["muc-tieu", "Mục tiêu"], ["khoa", "Khoá"], ["can-hoi", "Cần hỏi ❓"], ["bo", "Bỏ"]], k => {
+      tb.innerHTML = DATA.cols.map((r, i) => [r, i]).filter(([r]) => k === "all" || r[2] === k)
+        .map(([r, i]) => '<tr class="row" data-i="' + i + '"><td>' + r[0] + '</td><td><code>' + r[1] + '</code></td><td>' + lab[r[2]] + '</td><td>' + r[3] + '</td></tr>').join("");
+    });
+    R.expandRows(tb, tr => DATA.cols[+tr.dataset.i][4], 4);
+  },
+  "dac-diem"(R) {
+    const p = DATA.pareto;
+    R.mk("chPareto", {type: "line", data: {labels: p.n.map(n => R.fmt(n)), datasets: [{data: p.share, borderColor: R.C.blue, backgroundColor: R.C.band(.15), fill: true, pointRadius: 3, tension: .2}]},
+      options: {plugins: {legend: {display: false}, tooltip: {callbacks: {title: t => "Top " + t[0].label + " mã", label: c => R.fmt(c.raw, 1) + "% sản lượng"}}}, scales: {x: {title: {display: true, text: "số mã lớn nhất"}, grid: {display: false}}, y: {beginAtZero: true, max: 100, ticks: {callback: v => v + "%"}}}}});
+    const d = DATA.days;
+    R.mk("chDays", {type: "bar", data: {labels: d.labels, datasets: [{data: d.n, backgroundColor: d.labels.map((l, i) => i >= 4 ? R.C.teal : R.C.soft), borderRadius: 6}]},
+      options: {plugins: {legend: {display: false}}, scales: {x: {title: {display: true, text: "số ngày có giao hàng"}, grid: {display: false}}, y: {beginAtZero: true}}}});
+    const s = DATA.seg, nm = {smooth: "Đều", erratic: "Biến động", intermittent: "Gián đoạn", lumpy: "Cục", short: "Quá ngắn / mới"};
+    R.mk("chSeg", {type: "bar", data: {labels: s.cls.map(c => nm[c]), datasets: [
+      {label: "Số mã", data: s.n, backgroundColor: R.C.blue, borderRadius: 6, yAxisID: "y"},
+      {label: "% sản lượng", data: s.qty_share, backgroundColor: R.C.amber, borderRadius: 6, yAxisID: "y1"}]},
+      options: {scales: {x: {grid: {display: false}}, y: {beginAtZero: true, title: {display: true, text: "số mã"}}, y1: {beginAtZero: true, position: "right", max: 100, grid: {display: false}, ticks: {callback: v => v + "%"}}}}});
+    const cond = {smooth: "ADI < 1,32 · CV² < 0,49", erratic: "ADI < 1,32 · CV² ≥ 0,49", intermittent: "ADI ≥ 1,32 · CV² < 0,49", lumpy: "ADI ≥ 1,32 · CV² ≥ 0,49", short: "< 13 tuần hoặc < 3 tuần có giao"};
+    const mdl = {smooth: "AutoETS, AutoTheta, mô hình nền, LightGBM", erratic: "Như trên, ưu tiên dự báo xác suất", intermittent: "ADIDA, IMAPA, TSB, Croston", lumpy: "TSB, chronos-2, hoặc dự báo cấp nhóm", short: "Dự báo cấp nhóm rồi chia; mô hình nền"};
+    R.$id("tSeg").innerHTML = s.cls.map((c, i) => "<tr><td><b>" + nm[c] + "</b></td><td>" + cond[c] + '</td><td class="r">' + R.fmt(s.n[i]) + '</td><td class="r">' + R.fmt(s.qty_share[i], 1) + "%</td><td>" + mdl[c] + "</td></tr>").join("");
+    const t = DATA.tet;
+    R.mk("chTet", {type: "line", data: {labels: t.labels.map(l => "tuần " + l), datasets: [
+      {label: "Tết 2025 (29/01)", data: t["2025"], borderColor: R.C.blue, pointRadius: 4, tension: .1},
+      {label: "Tết 2026 (17/02)", data: t["2026"], borderColor: R.C.amber, pointRadius: 4, tension: .1}]},
+      options: {scales: {x: {grid: {display: false}}, y: {beginAtZero: true, ticks: {callback: v => v + "%"}}}}});
+    const e = DATA.example;
+    R.mk("chExample", {type: "line", data: {labels: e.labels.map(R.shortDate), datasets: [{data: e.qty, borderColor: R.C.teal, pointRadius: 0, borderWidth: 1.5, tension: 0}]},
+      options: {plugins: {legend: {display: false}, tooltip: {callbacks: {label: c => R.fmt(c.raw, 1) + " nghìn"}}}, scales: {x: {grid: {display: false}, ticks: {maxTicksLimit: 12}}, y: {beginAtZero: true, title: {display: true, text: "nghìn sản phẩm/tuần"}}}}});
+    const nz = e.qty.filter(v => v > 0).length;
+    R.$id("capExample").textContent = "Mã " + e.name + ", tuần 01/2024 → 30/11/2026, nghìn sản phẩm/tuần. " + nz + "/" + e.qty.length + " tuần có giao hàng. Kể cả mã lớn nhất cũng dao động mạnh từ tuần này sang tuần khác, và các tuần Tết về 0.";
+  },
+  "can-them"(R) {
+    const tb = R.$id("tNeed").querySelector("tbody");
+    const lv = {cao: '<span class="pill fit-bad">Cao</span>', vua: '<span class="pill fit-mid">Vừa</span>', thap: '<span class="pill fam-fw">Thấp</span>', "tu-lam": '<span class="pill fit-good">Tự làm</span>'};
+    R.chips("fNeed", [["all", "Tất cả"], ["cao", "Ưu tiên cao"], ["vua", "Vừa"], ["thap", "Thấp"], ["tu-lam", "Nhóm tự làm"]], k => {
+      tb.innerHTML = DATA.need.map((r, i) => [r, i]).filter(([r]) => k === "all" || r[1] === k)
+        .map(([r, i]) => '<tr class="row" data-i="' + i + '"><td>' + r[0] + " " + lv[r[1]] + "</td><td><b>" + r[2] + "</b></td><td><code>" + r[3] + "</code></td><td>" + r[4] + "</td></tr>").join("");
+    });
+    R.expandRows(tb, tr => "<b>Trường cần có:</b> " + DATA.need[+tr.dataset.i][5], 4);
+  },
+  "chon-model"(R) {
+    const tb = R.$id("tTrack").querySelector("tbody");
+    const fit = {"Nên dùng": "fit-good", "Cân nhắc": "fit-mid"};
+    R.chips("fTrack", [["all", "Tất cả"], ["thong-ke", "Thống kê"], ["nen", "Mô hình nền"], ["ml", "ML"], ["phan-cap", "Phân cấp"]], k => {
+      tb.innerHTML = DATA.tracks.map((r, i) => [r, i]).filter(([r]) => k === "all" || r[1] === k)
+        .map(([r, i]) => '<tr class="row" data-i="' + i + '"><td><b>' + r[0] + "</b></td><td>" + r[2] + "</td><td><code>" + r[3] + '</code></td><td><span class="pill ' + fit[r[4]] + '">' + r[4] + "</span></td></tr>").join("");
+    });
+    R.expandRows(tb, tr => DATA.tracks[+tr.dataset.i][5], 4);
+  },
+  "do-luong"(R) {
+    const iv = DATA.iv, y = iv.y, p = iv.p50;
+    const upd = () => {
+      const k = +R.$id("slBias").value / 100; let e = 0, b = 0, s = 0;
+      y.forEach((v, i) => { e += Math.abs(v - p[i] * k); b += p[i] * k - v; s += v; });
+      const w = e / s * 100;
+      R.$id("outK").textContent = Math.round(k * 100) + "%";
+      R.$id("outW").textContent = R.fmt(w, 1) + "%";
+      R.$id("outB").textContent = (b >= 0 ? "+" : "") + R.fmt(b / s * 100, 1) + "%";
+      R.$id("mW").style.width = Math.min(100, w * 3) + "%";
+    };
+    R.$id("slBias").addEventListener("input", upd); upd();
+    const cuts = DATA.bt.cutoffs;
+    R.mk("chCV", {type: "bar", data: {labels: cuts.map(c => "Cắt " + c.split("-").reverse().join("/")), datasets: [
+      {label: "Huấn luyện (tuần)", data: cuts.map(c => Math.round((new Date(c) - new Date("2024-01-01")) / 6048e5)), backgroundColor: R.C.blue},
+      {label: "Dự báo & chấm điểm (13 tuần)", data: cuts.map(() => 13), backgroundColor: R.C.amber}]},
+      options: {indexAxis: "y", scales: {x: {stacked: true, title: {display: true, text: "tuần kể từ 01/01/2024"}}, y: {stacked: true, grid: {display: false}}}}});
+  },
+  "chay-thu"(R) {
+    barH(R, "chBoardItems", DATA.bt.items);
+    barH(R, "chBoardTotal", DATA.bt.total);
+    const tb = R.$id("tBoard").querySelector("tbody");
+    R.chips("fLevel", [["items", "291 mã chính"], ["total", "Tổng công ty"]], k => {
+      tb.innerHTML = DATA.bt[k].map((r, i) => "<tr" + (i === 0 ? ' style="background:var(--good-bg)"' : "") + "><td>" + r.model + '</td><td class="r"><b>' + R.fmt(r.WAPE, 1) + '%</b></td><td class="r">' + R.fmt(r.Bias, 1) + '%</td><td class="r">' + R.fmt(r["WAPE_1-4"], 1) + '%</td><td class="r">' + R.fmt(r["WAPE_5-9"], 1) + '%</td><td class="r">' + R.fmt(r["WAPE_10-13"], 1) + "%</td></tr>").join("");
+    }, "items");
+    const w = Object.entries(DATA.bt.wins).sort((a, b) => b[1] - a[1]);
+    R.mk("chWins", {type: "bar", data: {labels: w.map(x => x[0]), datasets: [{data: w.map(x => x[1]), backgroundColor: R.C.violet, borderRadius: 6}]},
+      options: {plugins: {legend: {display: false}}, scales: {x: {grid: {display: false}}, y: {beginAtZero: true, title: {display: true, text: "số mã thắng"}}}}});
+    const ex = DATA.bt.exTotal;
+    R.mk("chExTotal", {type: "line", data: {labels: ex.ds.map(R.shortDate), datasets: [
+      {label: "Thực tế", data: ex.y, borderColor: R.C.ink, pointRadius: 3},
+      {label: "AutoTheta", data: ex.AutoTheta, borderColor: R.C.teal, pointRadius: 0},
+      {label: "SeasonalNaive", data: ex.SeasonalNaive, borderColor: R.C.amber, borderDash: [5, 4], pointRadius: 0}]},
+      options: {scales: {x: {grid: {display: false}}, y: {beginAtZero: true}}}});
+  },
+  "dau-ra"(R) {
+    const iv = DATA.iv, n = iv.hist_ds.length, labels = iv.hist_ds.concat(iv.ds).map(R.shortDate);
+    const pad = a => Array(n).fill(null).concat(a);
+    R.mk("chBand", {type: "line", data: {labels, datasets: [
+      {label: "_hi", data: pad(iv.hi), borderColor: "transparent", backgroundColor: R.C.band(.2), fill: "+1", pointRadius: 0},
+      {label: "_lo", data: pad(iv.lo), borderColor: "transparent", pointRadius: 0},
+      {label: "Lịch sử", data: iv.hist_y.concat(Array(iv.ds.length).fill(null)), borderColor: R.C.ink, pointRadius: 0},
+      {label: "P50 dự báo", data: pad(iv.p50), borderColor: R.C.blue, pointRadius: 0, borderWidth: 2},
+      {label: "Thực tế (chưa cho mô hình thấy)", data: pad(iv.y), borderColor: R.C.amber, pointRadius: 3, borderDash: [4, 3]}]},
+      options: {plugins: {legend: {labels: {filter: i => !i.text.startsWith("_")}}}, scales: {x: {grid: {display: false}, ticks: {maxTicksLimit: 14}}, y: {beginAtZero: true, title: {display: true, text: "triệu sản phẩm/tuần"}}}}});
+  },
+  "lo-trinh"(R) {
+    const tb = R.$id("tPhase").querySelector("tbody");
+    tb.innerHTML = DATA.phases.map((r, i) => '<tr class="row" data-i="' + i + '"><td><b>' + r[0] + "</b></td><td>" + r[1] + "</td><td>" + r[2] + "</td><td>" + r[3] + "</td></tr>").join("");
+    R.expandRows(tb, tr => "<b>Việc cần làm:</b> " + DATA.phases[+tr.dataset.i][4], 4);
+  },
+};
+
+</script>
+<script>
+/* ===== ENGINE: tab, mục lục, pager, biểu đồ, từ điển, tooltip, sao chép code ===== */
+(function ENGINE(){
+  "use strict";
+  const $id = id => document.getElementById(id);
+  const fmt = (v, d = 0) => (v == null || isNaN(v)) ? "–" : Number(v).toLocaleString("vi-VN", {minimumFractionDigits: d, maximumFractionDigits: d});
+  
+  const GL = typeof GLOSS !== "undefined" ? GLOSS : [];
+  const GR = typeof GROUPS !== "undefined" ? GROUPS : null;
+  const B = typeof BUILD !== "undefined" ? BUILD : {};
+
+  /* ---------- trang, tab, thẻ mục lục, nút chuyển trang ---------- */
+  const VIEWS = [...document.querySelectorAll("section.view")].map(v => ({id: v.id.replace(/^v-/, ""), title: v.dataset.title || v.id, story: v.dataset.story || "", el: v}));
+  $id("tabs").innerHTML = VIEWS.map((v, i) => `<a href="#${v.id}" data-v="${v.id}"><span class="i">${String(i + 1).padStart(2, "0")}</span>${v.title}</a>`).join("");
+  const sc = $id("storyCards");
+  if (sc) sc.innerHTML = VIEWS.slice(1).map((v, i) => `<a class="card" href="#${v.id}"><span class="eyebrow">Trang ${i + 2}</span><h3>${v.title}</h3><p>${v.story}</p></a>`).join("");
+  VIEWS.forEach((v, i) => {
+    if (v.el.querySelector(".pager")) return;
+    const p = VIEWS[i - 1], n = VIEWS[i + 1];
+    v.el.insertAdjacentHTML("beforeend", `<div class="pager">${p ? `<a href="#${p.id}">← ${p.title}</a>` : "<span></span>"}${n ? `<a href="#${n.id}">${n.title} →</a>` : `<a href="#${VIEWS[0].id}">Về trang nhất →</a>`}</div>`);
+  });
+
+  /* ---------- biểu đồ ---------- */
+  const hasChart = typeof Chart !== "undefined";
+  if (hasChart) {
+    Chart.defaults.font.family = '"Be Vietnam Pro",system-ui,sans-serif';
+    Chart.defaults.font.size = 12.5; Chart.defaults.color = "#33373d"; Chart.defaults.borderColor = "#e4e6ea";
+    Chart.defaults.plugins.legend.labels.boxWidth = 12; Chart.defaults.plugins.legend.labels.boxHeight = 12;
+    Chart.defaults.maintainAspectRatio = false;
+    Chart.defaults.animation.duration = matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 500;
+  }
+  const charts = {};
+  function mk(id, cfg) {
+    const el = $id(id);
+    if (!el) { console.error("Không có canvas #" + id); return null; }
+    if (!hasChart) { el.parentElement.innerHTML = '<p class="muted">Không tải được thư viện biểu đồ (cần internet).</p>'; return null; }
+    if (charts[id]) charts[id].destroy();
+    return charts[id] = new Chart(el, cfg);
+  }
+  const C = {ink: "#121417", muted: "#9aa1ab", soft: "#cfd3d9", blue: "#2563eb", violet: "#7c3aed", teal: "#0f9488", amber: "#d97706", red: "#dc2626", magenta: "#c026d3", good: "#1f8a46", bad: "#c0392b",
+    band: a => `rgba(37,99,235,${a})`};
+  C.series = [C.blue, C.amber, C.teal, C.violet, C.red, C.magenta];
+
+  /* ---------- tiện ích tương tác ---------- */
+  // chips(containerId, [[key,label],...], onChange, initialKey) -> render nút lọc, gọi onChange(key)
+  function chips(cid, opts, onChange, init) {
+    const box = $id(cid); let cur = init ?? opts[0][0];
+    box.innerHTML = opts.map(o => `<button type="button" class="chip ${o[0] === cur ? "on" : ""}" data-k="${o[0]}">${o[1]}</button>`).join("");
+    box.addEventListener("click", e => { const b = e.target.closest(".chip"); if (!b) return; cur = b.dataset.k; box.querySelectorAll(".chip").forEach(x => x.classList.toggle("on", x === b)); onChange(cur); });
+    onChange(cur);
+    return () => cur;
+  }
+  // expandRows(tbody, detailHtml(rowEl) , colspan): bấm dòng tr.row để mở/đóng dòng chi tiết
+  function expandRows(tbody, detail, colspan) {
+    tbody.addEventListener("click", e => {
+      const tr = e.target.closest("tr.row"); if (!tr) return;
+      const nx = tr.nextElementSibling;
+      if (nx && nx.classList.contains("det")) { nx.remove(); return; }
+      tr.insertAdjacentHTML("afterend", `<tr class="det"><td colspan="${colspan}">${detail(tr)}</td></tr>`);
+    });
+  }
+  // filterTable(inputId, tableEl): ô tìm kiếm lọc các dòng
+  function filterTable(inputId, table) {
+    const q = $id(inputId);
+    q.addEventListener("input", () => { const s = q.value.trim().toLowerCase(); table.querySelectorAll("tbody tr").forEach(tr => { tr.hidden = s && !tr.textContent.toLowerCase().includes(s); }); });
+  }
+  const shortDate = s => { const p = String(s).split("-"); return p.length === 3 ? p[2] + "/" + p[1] : s; };
+  window.R = {$id, fmt, mk, chips, expandRows, filterTable, shortDate, C, charts};
+
+  /* ---------- nút sao chép code ---------- */
+  document.addEventListener("click", e => {
+    const b = e.target.closest("button.cp"); if (!b) return;
+    const pre = b.closest(".codewrap")?.querySelector("pre") || b.parentElement.parentElement.querySelector("pre");
+    if (pre && navigator.clipboard) navigator.clipboard.writeText(pre.innerText).then(() => { b.textContent = "Đã chép"; setTimeout(() => b.textContent = "Sao chép", 1400); });
+  });
+
+  /* ---------- trang từ điển (tự vẽ nếu có #gloss) ---------- */
+  if ($id("gloss") && GL.length) {
+    let g = "all"; const gq = $id("gq");
+    const render = () => {
+      const q = gq ? gq.value.trim().toLowerCase() : "";
+      $id("gloss").innerHTML = GL.filter(x => (g === "all" || x[0] === g) && (!q || x.join(" ").toLowerCase().includes(q)))
+        .map(x => `<div class="gl"><div class="ab">${x[1]}</div><div class="full">${x[2] || ""}</div><div class="vi">${x[3]}</div></div>`).join("") || '<p class="muted">Không tìm thấy.</p>';
+    };
+    if ($id("gfilter") && GR) chips("gfilter", GR, k => { g = k; render(); });
+    if (gq) gq.addEventListener("input", render);
+    render();
+  }
+
+  /* ---------- tooltip thuật ngữ: bọc lần xuất hiện đầu tiên mỗi trang ---------- */
+  const TERMS = GL.filter(x => x[1] && x[1].length >= 3).sort((a, b) => b[1].length - a[1].length);
+  const WORD = /[\p{L}\p{N}_\-]/u;
+  const SKIP = new Set(["CODE", "PRE", "H1", "H2", "H3", "A", "ABBR", "TH", "BUTTON", "SCRIPT", "STYLE", "CANVAS", "INPUT", "SUMMARY", "LABEL"]);
+  const SKIPCLS = ["eq", "formula", "eyebrow", "gl", "no-tip"];
+  VIEWS.filter(v => !v.el.querySelector("#gloss")).forEach(v => {
+    const used = new Set();
+    const w = document.createTreeWalker(v.el, NodeFilter.SHOW_TEXT, {acceptNode: n => {
+      if (!n.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
+      for (let p = n.parentElement; p && p !== v.el; p = p.parentElement)
+        if (SKIP.has(p.tagName) || SKIPCLS.some(c => p.classList.contains(c))) return NodeFilter.FILTER_REJECT;
+      return NodeFilter.FILTER_ACCEPT; }});
+    const nodes = []; while (w.nextNode()) nodes.push(w.currentNode);
+    nodes.forEach(n => {
+      const txt = n.nodeValue; let hit = null;
+      for (const t of TERMS) {
+        if (used.has(t[1])) continue;
+        let from = 0, idx;
+        while ((idx = txt.indexOf(t[1], from)) >= 0) {
+          const b = txt[idx - 1], a = txt[idx + t[1].length];
+          if ((!b || !WORD.test(b)) && (!a || !WORD.test(a))) { hit = {t, idx}; break; }
+          from = idx + 1;
+        }
+        if (hit) break;
+      }
+      if (!hit) return;
+      used.add(hit.t[1]);
+      const after = n.splitText(hit.idx); after.splitText(hit.t[1].length);
+      const ab = document.createElement("abbr"); ab.className = "tip"; ab.tabIndex = 0;
+      ab.dataset.t = hit.t[1]; ab.dataset.f = hit.t[2] || ""; ab.dataset.d = hit.t[3];
+      ab.textContent = hit.t[1]; after.replaceWith(ab);
+    });
+  });
+  const tip = document.createElement("div"); tip.id = "tip"; document.body.appendChild(tip);
+  function tipShow(el) {
+    tip.innerHTML = `<b>${el.dataset.t}</b>${el.dataset.d}${el.dataset.f ? `<em>${el.dataset.f}</em>` : ""}`;
+    tip.classList.add("on");
+    const r = el.getBoundingClientRect(), tw = tip.offsetWidth, th = tip.offsetHeight;
+    const x = Math.min(Math.max(8, r.left), innerWidth - tw - 8); let y = r.bottom + 8; if (y + th > innerHeight - 8) y = r.top - th - 8;
+    tip.style.transform = `translate(${x}px,${y}px)`;
+  }
+  const tipHide = () => tip.classList.remove("on");
+  document.addEventListener("mouseover", e => { const a = e.target.closest("abbr.tip"); a ? tipShow(a) : tipHide(); });
+  document.addEventListener("focusin", e => { const a = e.target.closest("abbr.tip"); a ? tipShow(a) : tipHide(); });
+  document.addEventListener("click", e => { const a = e.target.closest("abbr.tip"); if (a) tipShow(a); });
+  window.addEventListener("scroll", tipHide, {passive: true});
+
+  /* ---------- điều hướng theo #hash, dựng trang lần đầu khi mở ---------- */
+  const built = {}; const baseTitle = document.title;
+  function show() {
+    let id = (location.hash || "#" + VIEWS[0].id).slice(1);
+    if (!VIEWS.find(v => v.id === id)) id = VIEWS[0].id;
+    VIEWS.forEach(v => v.el.hidden = v.id !== id);
+    document.querySelectorAll("#tabs a").forEach(a => a.classList.toggle("on", a.dataset.v === id));
+    const on = document.querySelector("#tabs a.on"); if (on) on.scrollIntoView({block: "nearest", inline: "nearest"});
+    if (!built[id] && typeof B[id] === "function") { built[id] = 1; try { B[id](window.R); } catch (err) { console.error("BUILD[" + id + "]:", err); } }
+    document.title = VIEWS.find(v => v.id === id).title + " · " + baseTitle;
+    tipHide(); window.scrollTo(0, 0);
+  }
+  window.addEventListener("hashchange", show);
+  show();
+})();
+</script>
+</body></html>

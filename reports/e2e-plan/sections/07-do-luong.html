@@ -1,0 +1,48 @@
+<section class="view" id="v-do-luong" data-title="Đo bằng chỉ số nào" data-story="WAPE là chỉ số chính, Bias giữ cho tồn kho không lệch, và cách backtest để đo công bằng.">
+  <div class="vhead">
+    <div class="eyebrow">Trang 7 · Đánh giá</div>
+    <h2>WAPE đo sai bao nhiêu, Bias đo sai về phía nào, và cả hai đều phải theo dõi</h2>
+    <p>Một mô hình chỉ có giá trị khi đo được nó sai bao nhiêu trên dữ liệu nó chưa thấy. Trang này giải thích các chỉ số và cách backtest.</p>
+  </div>
+
+  <div class="grid g2">
+    <div class="formula"><span class="lbl">WAPE (chỉ số chính)</span>WAPE = Σ |thực tế − dự báo| ÷ Σ thực tế<br><span class="muted">Tổng sai số tuyệt đối chia tổng sản lượng. 20% nghĩa là cứ 100 sản phẩm thì lệch 20. Mã bán nhiều có trọng số lớn hơn, đúng với điều kho quan tâm.</span></div>
+    <div class="formula"><span class="lbl">Bias (độ lệch)</span>Bias = Σ (dự báo − thực tế) ÷ Σ thực tế<br><span class="muted">Dương = dự báo cao, tồn kho thừa. Âm = dự báo thấp, dễ thiếu hàng. Mục tiêu |Bias| ≤ 5%.</span></div>
+  </div>
+
+  <h3 style="margin:34px 0 12px;font-size:22px">Bảng chỉ số</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Chỉ số</th><th>Đo gì</th><th>Dùng khi nào</th></tr></thead>
+    <tbody>
+      <tr><td><b>WAPE</b></td><td>Sai số tuyệt đối có trọng số theo sản lượng</td><td>Xếp hạng chính; báo cáo riêng tuần 1–4, 5–9, 10–13</td></tr>
+      <tr><td><b>Bias</b></td><td>Dự báo cao hay thấp có hệ thống</td><td>Luôn đi kèm WAPE; theo dõi riêng cho khách lớn</td></tr>
+      <tr><td>MASE / RMSSE</td><td>Sai số so với mô hình Naive, không phụ thuộc quy mô</td><td>So sánh mã lớn với mã nhỏ</td></tr>
+      <tr><td>RMSE</td><td>Phạt nặng các sai số lớn</td><td>Xếp hạng nhóm gián đoạn (WAPE "thưởng" cho dự báo toàn số 0)</td></tr>
+      <tr><td>Pinball loss</td><td>Chất lượng của từng mức quantile P10…P90</td><td>Đánh giá dự báo xác suất</td></tr>
+      <tr><td>Độ phủ (coverage)</td><td>% giá trị thật nằm trong khoảng P10–P90</td><td>Kiểm tra khoảng tin cậy; mục tiêu 75–85% cho khoảng 80%</td></tr>
+      <tr><td>Skill so với mốc</td><td>1 − WAPE mô hình ÷ WAPE mốc</td><td>Tiêu chí qua cổng: ≥ 15% so với mốc tốt nhất</td></tr>
+    </tbody>
+  </table></div>
+
+  <div class="demo">
+    <div class="ttl">Thử tay: dự báo cao hoặc thấp hơn thì WAPE và Bias đổi ra sao</div>
+    <p class="sub" style="margin:4px 0 10px">Dữ liệu thật: 13 tuần tổng công ty từ 07/09/2026, dự báo AutoTheta tại ngày chốt 31/08/2026. Kéo thanh trượt để nhân toàn bộ dự báo với một hệ số.</p>
+    <input type="range" id="slBias" min="70" max="130" step="1" value="100" aria-label="Hệ số nhân dự báo (%)">
+    <div class="out">Hệ số = <b id="outK">100%</b> · WAPE = <b id="outW">–</b> · Bias = <b id="outB">–</b></div>
+    <div class="meter"><i id="mW" style="width:10%"></i></div>
+    <p class="cap" style="margin-top:8px">Dự báo gốc thấp hơn thực tế khoảng 14,6% (Bias âm). Tăng dự báo lên 114% thì WAPE giảm từ 15,2% xuống 9,6%. Đây là lý do phải theo dõi Bias: sửa lệch hệ thống là cách giảm lỗi rẻ nhất.</p>
+  </div>
+
+  <h3 style="margin:34px 0 12px;font-size:22px">Backtest: dự báo lại quá khứ, nhiều lần</h3>
+  <p>Chọn vài <b>ngày chốt</b> trong quá khứ. Tại mỗi ngày chốt, mô hình chỉ được thấy dữ liệu trước đó, dự báo 13 tuần tiếp theo, rồi so với thực tế. Cửa sổ huấn luyện mở rộng dần (expanding window), giống giao thức của BT-01.</p>
+  <div class="chart-box sm"><canvas id="chCV" aria-label="Sơ đồ các lần cắt backtest"></canvas></div>
+  <p class="cap">6 lần cắt đã dùng ở trang "Chạy thử": 24/11/2025 → 31/08/2026, mỗi lần cách 8 tuần. Xanh: dữ liệu huấn luyện; cam: 13 tuần dự báo để chấm điểm. Lần cắt đầu phủ Tết 2026.</p>
+
+  <div class="steps">
+    <div class="step"><div class="no">1</div><div class="body"><h3>Không nhìn trộm tương lai</h3><p>Mọi feature (KHGH, trung bình trượt…) phải tính bằng dữ liệu có trước ngày chốt.</p></div></div>
+    <div class="step"><div class="no">2</div><div class="body"><h3>Đủ nhiều lần cắt</h3><p>Ít nhất 6–8 lần, phủ ít nhất một mùa Tết, để một tuần bất thường không quyết định kết quả.</p></div></div>
+    <div class="step"><div class="no">3</div><div class="body"><h3>Giữ riêng một đoạn cuối</h3><p>13 tuần cuối có dữ liệu thật chỉ dùng một lần để kiểm tra cuối cùng, sau khi đã chọn xong mô hình.</p></div></div>
+  </div>
+
+  <div class="callout c-good"><b class="t">Nên làm</b>Mỗi lần chạy ghi ra một bảng có cùng cấu trúc: mô hình × nhóm chuỗi × nhóm tầm (1–4, 5–9, 10–13) × WAPE, Bias. Mọi so sánh trong nhóm dựa trên bảng này (<code>reports/tables/leaderboard_*.csv</code>).</div>
+</section>

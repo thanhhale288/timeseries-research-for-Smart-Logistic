@@ -1,0 +1,14 @@
+numpy
+pandas
+matplotlib
+seaborn
+scikit-learn
+statsmodels
+jupyter
+pyyaml
+# Bật dần khi cần:
+# lightgbm
+# prophet
+# statsforecast
+# darts
+# torch

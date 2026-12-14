@@ -1,0 +1,15 @@
+# Mẫu cấu hình một thí nghiệm forecast
+name: baseline_naive
+data:
+  path: data/processed/demand.csv
+  date_col: date
+  target_col: demand
+  freq: D
+split:
+  test_size: 28        # số bước cuối dùng làm test
+horizon: 7             # dự báo bao nhiêu bước tới
+model:
+  type: seasonal_naive
+  params:
+    season_length: 7
+metrics: [mae, rmse, mape]

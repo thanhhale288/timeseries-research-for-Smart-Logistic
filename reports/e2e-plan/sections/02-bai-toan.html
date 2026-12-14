@@ -1,0 +1,32 @@
+<section class="view" id="v-bai-toan" data-title="Bài toán" data-story="Dự báo gì, cho ai dùng, và vì sao dashboard đang thiếu dự báo cho 60–90 ngày.">
+  <div class="vhead">
+    <div class="eyebrow">Trang 2 · Mục tiêu</div>
+    <h2>Dashboard đang coi KHGH là nhu cầu, nên phần 60–90 ngày gần như trống</h2>
+    <p>Trang này định nghĩa bài toán: dự báo cái gì, ở cấp nào, xa bao nhiêu, và kết quả sẽ được dùng ở đâu.</p>
+  </div>
+
+  <div class="grid g2">
+    <div class="panel" style="border-top:5px solid var(--inf)"><div class="eyebrow">Hiện tại</div><h3>Nhu cầu = cộng dồn KHGH</h3><p class="sub" style="margin:0">Theo tài liệu dashboard, <code>DemandQty_30/60/90</code> là tổng kế hoạch giao hàng của khách trong 30/60/90 ngày tới. Định mức tối thiểu 30 ngày cũng lấy bằng nhu cầu 30 ngày vì <code>MinStockQty</code> trong BravoDW còn trống.</p></div>
+    <div class="panel" style="border-top:5px solid var(--ado)"><div class="eyebrow">Vấn đề</div><h3>KHGH chỉ đầy đủ khoảng 4 tuần</h3><p class="sub" style="margin:0">Tháng 01/2027 hiện chỉ có 0,57 triệu sản phẩm trong khi mỗi tháng thường là 10–14 triệu. Vì vậy chỉ số thiếu hụt 60N/90N đang báo thấp hơn thực tế, hàng có thể thiếu mà dashboard vẫn báo an toàn.</p></div>
+  </div>
+
+  <h3 style="margin:34px 0 12px;font-size:22px">KHGH đã biết giảm nhanh theo từng tuần tới</h3>
+  <div class="chart-box"><canvas id="chVis" aria-label="Sản lượng KHGH đã biết cho các tuần tương lai so với trung bình tuần 2026"></canvas></div>
+  <p class="cap">Cột: sản lượng KHGH đã có cho từng tuần tương lai (triệu sản phẩm, chốt 08/12/2026). Đường ngang: trung bình một tuần năm 2026 (2,85 triệu). Chỉ hiện các tuần có dữ liệu.</p>
+
+  <h3 style="margin:34px 0 12px;font-size:22px">Định nghĩa bài toán</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Hạng mục</th><th>Đề xuất</th><th>Lý do</th></tr></thead>
+    <tbody>
+      <tr><td>Biến mục tiêu</td><td>Lượng xuất thực tế theo mã, theo tuần. Tạm thời: số lượng KHGH đã qua</td><td>Dự báo "khách sẽ nhận", không chỉ "khách đã báo"</td></tr>
+      <tr><td>Đơn vị chuỗi</td><td>Mã hàng; mã × khách lớn; nhóm hàng; tổng công ty</td><td>Dashboard lọc theo cả mã, nhóm và khách</td></tr>
+      <tr><td>Tần suất</td><td>Tuần, bắt đầu thứ 2</td><td>Giao từ thứ 2 đến thứ 7, Chủ nhật gần như không có; dữ liệu ngày quá nhiễu</td></tr>
+      <tr><td>Tầm dự báo</td><td>13 tuần; báo cáo riêng tuần 1–4, 5–9, 10–13</td><td>Khớp với các nút 30N / 60N / 90N</td></tr>
+      <tr><td>Ngày chốt</td><td>Sáng thứ 2 hằng tuần</td><td>Có KHGH mới nhất của tuần trước</td></tr>
+      <tr><td>Đầu ra</td><td>P50 và P10, P25, P75, P90</td><td>P50 để lập kế hoạch, P90 để tính tồn an toàn</td></tr>
+      <tr><td>Phạm vi đầu</td><td>Thành phẩm có KHGH</td><td>Vật tư tính sau, qua BOM</td></tr>
+    </tbody>
+  </table></div>
+
+  <div class="callout c-good"><b class="t">Nên làm</b>Chốt bảng trên với phòng kinh doanh và kho trong tuần đầu tiên. Quan trọng nhất là thống nhất <b>biến mục tiêu</b>, vì mọi con số đo lường phía sau đều phụ thuộc vào nó.</div>
+</section>
