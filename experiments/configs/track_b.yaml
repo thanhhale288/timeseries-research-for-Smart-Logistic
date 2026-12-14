@@ -1,0 +1,13 @@
+name: track_b_intermittent
+level: item
+panel: data/processed/panel_item_week.parquet
+filter: core_only
+segments: [intermittent, lumpy]
+models:
+  - {name: croston_opt}
+  - {name: tsb, params: {alpha_d: 0.2, alpha_p: 0.2}}
+  - {name: adida}
+  - {name: imapa}
+h: 13
+n_windows: 10
+step: 4

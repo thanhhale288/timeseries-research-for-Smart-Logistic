@@ -53,3 +53,11 @@ Nguồn: export từ kho BravoDW (SQL Server) của FOMECO, chốt lúc 2026-12-
 | 8–10, 12 | ❓ phân loại phụ | phần lớn rỗng; cột 12 = ND / XKTT / XKGT / FDI (thị trường?) |
 | 13 | ❓ mã cũ | |
 | 14 | snapshot_ts | |
+
+## Phát hiện bổ sung khi build bản thô (G1–G2)
+- **DimItem.item_type_id: 1 = Thành phẩm, 2 = Vật tư hàng hóa, 0 = Dịch vụ** (bảng trên ghi ngược thứ tự 1/2). Kiểm tra trên dữ liệu: id 1 có 4.204 mã, id 2 có 25.501 mã. Code lọc theo id = 1 và assert tên = "Thành phẩm".
+- DimItem thật có 29.740 dòng (bảng trên ghi 29.739); DimCustomer 5.293 dòng. Sau khi bỏ cột 6 (contact) còn 14 cột.
+- DeliveryPlan: 218.740 / 220.385 dòng là Thành phẩm (2.118 mã, 256 khách); 1.644 dòng Vật tư hàng hóa, 1 dòng Dịch vụ.
+- Có 1.419 dòng trùng hoàn toàn và 9.670 dòng trùng theo (ngày, khách, mã, SO, SL, giá). Chưa rõ là dòng đơn hợp lệ lặp hay lỗi export, nên chưa khử trùng (xem TODO mở).
+- KHGH sau 2026-12-07 rất mỏng: tháng 01/2027 chỉ 0,57 triệu (120 dòng, 30 mã), so với 12–13 triệu/tháng lịch sử.
+- Tuần Tết 2025-01-27 và 2026-02-16 có sản lượng = 0.

@@ -1,0 +1,33 @@
+# Pipeline dự báo hằng tuần (G7). Chạy: python -m src.pipeline.run_weekly --config experiments/configs/pipeline_weekly.yaml
+name: pipeline_weekly
+run_date: null                  # null = hôm nay; hoặc --run-date YYYY-MM-DD
+output_root: experiments/runs   # kết quả: <output_root>/<YYYYMMDD>_weekly/ (không push data/)
+raw_data_dir: null              # null = config.RAW_DATA_DIR (../data hoặc env SL_RAW_DATA_DIR)
+h: 13
+
+# Chọn mô hình theo segment (do bước chọn mô hình ở round 1 tạo ra)
+model_selection_path: reports/tables/model_selection.csv
+fallback_model: window_avg_4    # dùng khi thiếu selection/segment hoặc mọi mô hình lỗi
+model_params: {}                # ví dụ: {lgbm_global: {n_estimators: 200}}
+
+# Điều chỉnh Tết (src/models/tet_adjust.py): nhân yhat tuần Tết (offsets: -1 tuần trước, 0 tuần chứa Tết, +1 tuần sau)
+# với hệ số ước lượng từ lịch sử của segment. KHÔNG áp cho LightGBM. Danh sách segment lấy từ reports/tables/tet_adjust_eval.csv
+# (cột enable: giảm WAPE ở các cutoff phủ Tết 2026 và không tệ đi ở 'all'); lumpy không bật vì phương án chọn là lgbm_global.
+tet_adjust:
+  enabled: true
+  segments: [smooth, erratic, intermittent]
+  offsets: [-1, 0, 1]
+
+# Hiệu chỉnh conformal: cv của phương án đã chọn; thiếu thì dùng cv baseline fallback (ghi trong manifest)
+cv_selected_path: experiments/runs/round1_latest/cv_selected.parquet
+fallback_cv_path: experiments/runs/20261214_baseline_item/cv.parquet
+conformal_min_n: 50
+
+# Định mức đề xuất (G6).
+safety_stock:
+  # TODO(open): lead time CHƯA BIẾT (plan câu hỏi mở 4). 4 tuần chỉ là PLACEHOLDER, cần mua hàng/nghiệp vụ cung cấp.
+  lead_time_weeks: 4
+  lead_time_is_placeholder: true
+  # Mức phục vụ theo ABC: ĐỀ XUẤT, chờ nghiệp vụ chốt.
+  service_level: {A: 0.95, B: 0.90, C: 0.90}
+  method: conformal_window      # hoặc independent_normal

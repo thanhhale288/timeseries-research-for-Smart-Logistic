@@ -1,0 +1,6 @@
+segment,method,models,weights,cv_wape,best_single_model,best_single_wape
+smooth,weighted,lgbm_global;auto_ets,0.5020;0.4980,0.270542239537419,lgbm_global,0.2828293858579997
+erratic,weighted,lgbm_global;auto_arima,0.5037;0.4963,0.5010031546628514,lgbm_global,0.5051954061606365
+intermittent,single,WindowAverage_4,1.0,1.2141598118494585,WindowAverage_4,1.2141598118494585
+lumpy,single,lgbm_global,1.0,1.163609063464182,lgbm_global,1.163609063464182
+short,single,WindowAverage_13,1.0,,WindowAverage_13,

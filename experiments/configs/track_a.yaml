@@ -1,0 +1,14 @@
+name: track_a_stats
+level: item
+panel: data/processed/panel_item_week.parquet
+filter: core_only        # nhóm ~300 mã chính
+segments: [smooth, erratic]
+models:
+  - {name: auto_ets}
+  - {name: auto_theta}
+  - {name: auto_ces}
+  - {name: auto_arima}
+  - {name: mstl, params: {season_length: 52}}   # cần >= 104 tuần, chuỗi ngắn rơi về fallback
+h: 13
+n_windows: 10
+step: 4

@@ -1,0 +1,28 @@
+# Round 1 cấp item: backtest trên panel đã CẮT 13 tuần holdout cuối (không dùng để chọn mô hình).
+name: round1_item
+panel_path: data/processed/panel_item.parquet
+segments_path: reports/tables/series_segments.csv
+h: 13
+n_windows: 10          # cutoff cuối = (HISTORY_END - 13 tuần holdout) - 13 tuần; 4 cutoff phủ Tết 2026
+step: 4
+holdout_weeks: 13
+budget_minutes: 25     # vượt thì bỏ các nhóm còn lại (ghi vào timings.csv, status=skipped_budget)
+stats_n_jobs: 4
+lgbm_n_jobs: 4
+tet_adjust: {offsets: [-1, 0, 1]}   # chỉ dùng cho src.selection.tet_eval (đánh giá hậu kỳ)
+groups:                # chạy theo thứ tự; scope: all | {segments: [...], include_core: bool}
+  - {id: baselines, models: [naive, seasonal_naive, window_avg_4, window_avg_13, zero], scope: all}
+  - {id: track_b, models: [croston_opt, tsb, adida, imapa], scope: {segments: [intermittent, lumpy], include_core: false}}
+  - {id: track_d, models: [lgbm_global], scope: all}
+  - {id: track_a, models: [auto_ets, auto_theta, auto_arima, mstl], scope: {segments: [smooth, erratic], include_core: true}}
+  - {id: track_d_ablation, models: [lgbm_no_tet, lgbm_no_static], scope: all}
+  - {id: track_a_ces, models: [auto_ces], scope: {segments: [smooth, erratic], include_core: true}}  # CES: còn dư ngân sách (round 1 ~7 phút) nên bật
+skipped:
+  track_c: "skipped: TODO(open) cần GPU/thư viện foundation model (chronos2, timesfm)"
+  track_e: "skipped: TODO(open) cần autogluon (nặng) / ngân sách thời gian"
+# Quy tắc chọn (plan G5: ghép chỉ giữ khi thắng đơn tốt nhất). g = mức thắng tương đối tối thiểu (WAPE).
+# Chỉ áp cho nhóm gián đoạn: mô hình khác baseline phải thắng baseline >= g, ensemble phải thắng đơn >= g.
+selection:
+  min_gain: {intermittent: 0.02, lumpy: 0.02}
+# mô hình chỉ để tham chiếu / ablation, KHÔNG được chọn làm phương án production
+not_selectable: [Zero, KhghAsForecast, lgbm_global_no_tet, lgbm_global_no_static]

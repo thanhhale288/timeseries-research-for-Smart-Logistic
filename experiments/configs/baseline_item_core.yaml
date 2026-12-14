@@ -1,0 +1,9 @@
+name: baseline_item_core
+level: item
+panel_path: data/processed/panel_item.parquet
+segments_path: reports/tables/series_segments.csv
+core_only: true
+baselines: [naive, seasonal_naive, wa4, wa13, zero]
+h: 13
+n_windows: 10
+step: 4

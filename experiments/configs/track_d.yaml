@@ -1,0 +1,15 @@
+name: track_d_lgbm_global
+level: item
+panel: data/processed/panel_item_week.parquet
+filter: core_only
+segments: [smooth, erratic, intermittent, lumpy]
+models:
+  - {name: lgbm_global, params: {objective: tweedie}}
+  - {name: lgbm_global, params: {objective: l2, name: lgbm_l2}}
+  # ablation
+  - {name: lgbm_global, params: {use_tet: false, name: lgbm_no_tet}}
+  - {name: lgbm_global, params: {use_static: false, name: lgbm_no_static}}
+  # known_plan: CHƯA có (TODO(open): thiếu phiên bản KHGH, xem src/models/ml_global.py)
+h: 13
+n_windows: 10
+step: 4

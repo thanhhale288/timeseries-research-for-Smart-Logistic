@@ -1,0 +1,10 @@
+# Baseline cấp item (KHGH-as-forecast để lại: TODO(open) cần lịch sử phiên bản KHGH)
+name: baseline_item
+level: item
+panel_path: data/processed/panel_item.parquet
+segments_path: reports/tables/series_segments.csv
+core_only: false        # true = chỉ chạy chuỗi is_core
+baselines: [naive, seasonal_naive, wa4, wa13, zero]
+h: 13
+n_windows: 10
+step: 4
